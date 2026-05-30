@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ひみつ地図</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;700&display=swap');
+:root{--paper:#f0e6c8;--paper-dark:#ddd0a8;--ink:#2c1f0e;--ink-light:#5a4230;--green-deep:#2d4a2d;--green-mid:#3d6b3d;--navy:#1a2a4a;--gold:#b8860b;--gold-light:#d4a017;--brown:#6b3a1f;--rust:#8b4513;--shadow:rgba(44,31,14,0.25);}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Noto Serif JP',serif;background-color:var(--paper);background-image:radial-gradient(ellipse at 20% 10%,rgba(180,140,60,0.18) 0%,transparent 50%),radial-gradient(ellipse at 80% 90%,rgba(100,70,30,0.15) 0%,transparent 50%),url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none'%3E%3Cg fill='%23a08040' fill-opacity='0.06'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");min-height:100vh;color:var(--ink);}
+.screen{display:none;min-height:100vh;padding:20px 18px 40px;max-width:480px;margin:0 auto;animation:fadeIn 0.45s ease;}
+.screen.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.map-border{border:3px double var(--gold);border-radius:4px;box-shadow:inset 0 0 0 1px var(--paper-dark),0 4px 16px var(--shadow);background:rgba(240,230,200,0.6);padding:20px 16px;margin-bottom:20px;position:relative;}
+.map-border::before,.map-border::after{content:'✦';position:absolute;color:var(--gold);font-size:10px;}
+.map-border::before{top:6px;left:8px;}.map-border::after{bottom:6px;right:8px;}
+.title-wrap{text-align:center;padding:30px 0 20px;}
+.title-main{font-size:2.4rem;font-weight:700;color:var(--navy);letter-spacing:0.05em;text-shadow:2px 2px 0 rgba(180,140,60,0.3);line-height:1.2;margin-bottom:6px;}
+.title-sub{font-size:0.95rem;color:var(--ink-light);letter-spacing:0.08em;}
+.compass-icon{font-size:4rem;display:block;margin:16px auto 8px;filter:drop-shadow(0 2px 4px rgba(44,31,14,0.2));animation:spin-slow 20s linear infinite;}
+@keyframes spin-slow{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.title-desc{font-size:1rem;line-height:1.9;color:var(--ink);margin:16px 0;}
+.title-note{font-size:0.8rem;color:var(--ink-light);background:rgba(180,140,60,0.1);border-left:3px solid var(--gold);padding:8px 12px;margin-top:10px;line-height:1.7;}
+.btn-primary{display:block;width:100%;background:linear-gradient(135deg,var(--navy) 0%,#2a3f6e 100%);color:var(--gold-light);border:2px solid var(--gold);border-radius:6px;padding:16px 20px;font-family:'Noto Serif JP',serif;font-size:1.15rem;font-weight:700;cursor:pointer;letter-spacing:0.1em;text-align:center;margin-top:20px;box-shadow:0 4px 12px rgba(26,42,74,0.3);transition:all 0.2s;}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(26,42,74,0.4);}
+.btn-back{display:inline-flex;align-items:center;gap:6px;background:none;border:1px solid var(--ink-light);border-radius:4px;padding:6px 14px;font-family:'Noto Serif JP',serif;font-size:0.85rem;color:var(--ink-light);cursor:pointer;margin-bottom:20px;transition:all 0.2s;}
+.btn-back:hover{background:rgba(44,31,14,0.06);}
+.section-heading{font-size:1.1rem;font-weight:700;color:var(--navy);margin-bottom:18px;padding-bottom:8px;border-bottom:2px solid var(--gold);letter-spacing:0.05em;}
+.mode-card{background:rgba(240,230,200,0.8);border:2px solid var(--paper-dark);border-radius:8px;padding:16px;margin-bottom:14px;cursor:pointer;transition:all 0.2s;box-shadow:2px 2px 8px var(--shadow);}
+.mode-card:hover{border-color:var(--gold);transform:translateY(-2px);box-shadow:4px 4px 14px var(--shadow);}
+.mode-card-title{font-size:1.05rem;font-weight:700;color:var(--navy);margin-bottom:4px;}
+.mode-card-desc{font-size:0.82rem;color:var(--ink-light);margin-bottom:8px;}
+.mode-card-example{font-size:0.88rem;color:var(--ink);font-style:italic;border-left:3px solid var(--gold);padding-left:10px;line-height:1.6;}
+.mode-note{font-size:0.8rem;color:var(--ink-light);text-align:center;margin-top:10px;}
+.category-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;}
+.cat-card{background:rgba(240,230,200,0.85);border:2px solid var(--paper-dark);border-radius:8px;padding:18px 10px;text-align:center;cursor:pointer;transition:all 0.2s;box-shadow:2px 2px 6px var(--shadow);}
+.cat-card:hover{border-color:var(--gold);transform:translateY(-3px);box-shadow:3px 6px 14px var(--shadow);}
+.cat-icon{font-size:2rem;display:block;margin-bottom:6px;}
+.cat-label{font-size:1rem;font-weight:700;color:var(--navy);}
+.sub-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;}
+.sub-btn{background:rgba(240,230,200,0.85);border:2px solid var(--paper-dark);border-radius:6px;padding:14px 10px;font-family:'Noto Serif JP',serif;font-size:0.95rem;font-weight:700;color:var(--navy);cursor:pointer;text-align:center;transition:all 0.18s;box-shadow:1px 2px 5px var(--shadow);}
+.sub-btn:hover{border-color:var(--gold);transform:translateY(-2px);}
+.sub-btn.wide{grid-column:1/-1;}
+.free-input-wrap{margin-top:16px;}
+.free-input-wrap label{display:block;font-size:0.95rem;color:var(--ink-light);margin-bottom:8px;}
+.free-input-wrap input{width:100%;background:rgba(240,230,200,0.9);border:2px solid var(--paper-dark);border-radius:6px;padding:14px 12px;font-family:'Noto Serif JP',serif;font-size:1rem;color:var(--ink);outline:none;transition:border-color 0.2s;}
+.free-input-wrap input:focus{border-color:var(--gold);}
+.mirror-wrap{padding:10px 0;}
+.mirror-eyebrow{font-size:0.8rem;letter-spacing:0.14em;color:var(--gold);text-align:center;margin-bottom:12px;}
+.mirror-bubble{background:rgba(26,42,74,0.05);border:2px solid var(--navy);border-radius:12px;padding:22px 20px;margin-bottom:16px;position:relative;}
+.mirror-bubble::before{content:'"';position:absolute;top:-2px;left:14px;font-size:3rem;color:var(--gold);opacity:0.4;font-family:Georgia,serif;line-height:1;}
+.mirror-text{font-size:1.15rem;line-height:2;color:var(--navy);font-weight:700;padding-top:10px;}
+.mirror-sub{font-size:0.9rem;color:var(--ink-light);line-height:1.8;margin-top:10px;}
+.mirror-note{font-size:0.82rem;color:var(--ink-light);text-align:center;margin:12px 0 4px;line-height:1.7;}
+.result-heading{font-size:0.85rem;letter-spacing:0.12em;color:var(--gold);text-align:center;margin-bottom:4px;}
+.divider{text-align:center;color:var(--gold);letter-spacing:0.3em;margin:12px 0;font-size:0.75rem;}
+.type-badge{text-align:center;margin:14px 0;}
+.type-badge-inner{display:inline-block;background:var(--paper);color:var(--navy);border:2px solid var(--gold);border-radius:8px;padding:14px 24px;font-size:1.2rem;font-weight:700;letter-spacing:0.06em;box-shadow:2px 2px 8px var(--shadow);}
+.type-desc-box{border:2px solid var(--paper-dark);border-radius:8px;padding:18px 16px;margin:14px 0;background:rgba(240,230,200,0.5);}
+.type-desc-line{font-size:1rem;line-height:2.1;color:var(--ink);margin-bottom:2px;}
+.type-desc-line.last{color:var(--navy);font-weight:700;font-size:1.02rem;}
+.type-connection{margin-top:12px;padding-top:12px;border-top:1px dashed var(--paper-dark);font-size:0.88rem;color:var(--green-deep);line-height:1.8;}
+.type-connection::before{content:'🧭 ';}
+.place-box{background:rgba(26,42,74,0.04);border:1px solid rgba(26,42,74,0.15);border-radius:8px;padding:16px;margin:16px 0;}
+.place-box-title{font-size:0.82rem;letter-spacing:0.12em;color:var(--gold);margin-bottom:10px;}
+.place-list{list-style:none;padding:0;}
+.place-list li{font-size:0.95rem;color:var(--ink);line-height:1.9;padding-left:1.2em;position:relative;}
+.place-list li::before{content:'・';position:absolute;left:0;color:var(--gold);}
+.item-box{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0;}
+.item-badge{background:rgba(240,230,200,0.9);border:1px solid var(--paper-dark);border-radius:20px;padding:6px 14px;font-size:0.9rem;color:var(--navy);}
+.books-heading{font-size:0.9rem;font-weight:700;color:var(--ink-light);border-top:1px dashed var(--paper-dark);padding-top:16px;margin:24px 0 14px;letter-spacing:0.06em;}
+.book-card{background:rgba(240,230,200,0.9);border:2px solid var(--paper-dark);border-radius:8px;padding:16px;margin-bottom:14px;box-shadow:3px 3px 10px var(--shadow);position:relative;overflow:hidden;}
+.book-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--green-mid);border-radius:4px 0 0 4px;}
+.book-num{position:absolute;top:12px;right:14px;font-size:1.4rem;color:var(--paper-dark);font-weight:700;}
+.book-title{font-size:1.05rem;font-weight:700;color:var(--navy);margin-bottom:2px;padding-right:30px;}
+.book-author{font-size:0.82rem;color:var(--ink-light);margin-bottom:8px;}
+.book-desc{font-size:0.9rem;color:var(--ink);line-height:1.75;margin-bottom:6px;}
+.book-hook{font-size:0.85rem;color:var(--green-deep);font-style:italic;border-left:3px solid var(--green-mid);padding:4px 10px;margin-bottom:8px;line-height:1.7;}
+.book-footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px;}
+.book-who{font-size:0.8rem;color:var(--rust);background:rgba(139,69,19,0.07);border-radius:4px;padding:4px 10px;display:inline-block;}
+.book-calil{font-size:0.85rem;color:var(--gold-light);background:linear-gradient(135deg,var(--navy) 0%,#2a3f6e 100%);border:1px solid var(--gold);border-radius:5px;padding:8px 14px;text-decoration:none;white-space:nowrap;transition:all 0.2s;display:inline-block;font-family:'Noto Serif JP',serif;font-weight:700;margin:8px 0 6px;}
+.book-calil:hover{transform:translateY(-1px);box-shadow:0 3px 8px rgba(26,42,74,0.3);}
+.final-msg{background:rgba(26,42,74,0.06);border:1px solid var(--navy);border-radius:8px;padding:18px 16px;margin:24px 0;font-size:0.95rem;line-height:2;color:var(--ink);}
+.final-msg .parent-note{margin-top:14px;font-size:0.85rem;color:var(--ink-light);border-top:1px dashed var(--paper-dark);padding-top:12px;line-height:1.9;}
+.btn-restart{display:block;width:100%;background:linear-gradient(135deg,var(--brown) 0%,var(--rust) 100%);color:var(--paper);border:2px solid var(--gold);border-radius:6px;padding:14px 20px;font-family:'Noto Serif JP',serif;font-size:1rem;font-weight:700;cursor:pointer;letter-spacing:0.08em;text-align:center;margin-top:14px;box-shadow:0 3px 10px rgba(107,58,31,0.3);transition:all 0.2s;}
+.btn-restart:hover{transform:translateY(-2px);}
+</style>
+</head>
+<body>
+
+<!-- 画面1: スタート -->
+<div class="screen active" id="screen-start">
+  <div style="padding-top:20px;">
+    <div class="title-wrap">
+      <span class="compass-icon">🗺</span>
+      <h1 class="title-main">ひみつ地図</h1>
+      <p class="title-sub">— きみの"好き"、どこにつながってる？ —</p>
+    </div>
+    <div class="map-border">
+      <p class="title-desc">ゲーム、スポーツ、車、虫、工作、YouTube。<br>好きなものの奥には、まだ知らない世界があるかも。<br><br>この地図が、そこへの入口になればいい。</p>
+      <div class="title-note">🧭 答えに正解はないよ。ちがったら、別の地図でもOK。</div>
+    </div>
+    <button class="btn-primary" onclick="goToMode()">地図をひらく →</button>
+  </div>
+</div>
+
+<!-- 画面2: モード -->
+<div class="screen" id="screen-mode">
+  <button class="btn-back" onclick="goTo('screen-start')">← もどる</button>
+  <div class="section-heading">今日はどの地図で探検する？</div>
+  <div class="mode-card" onclick="selectMode('hiGaeri')">
+    <div class="mode-card-title">☀️ 日帰り探検</div>
+    <div class="mode-card-desc">ひらがな多め</div>
+    <div class="mode-card-example">「むしって、なんで あんな かたちなんだろう。」</div>
+  </div>
+  <div class="mode-card" onclick="selectMode('ippaku')">
+    <div class="mode-card-title">🌙 1泊探検</div>
+    <div class="mode-card-desc"></div>
+    <div class="mode-card-example">「虫には、あの形になった理由がある。それを知ると、もっと好きになる。」</div>
+  </div>
+  <div class="mode-card" onclick="selectMode('vacance')">
+    <div class="mode-card-title">✈️ バカンス探検</div>
+    <div class="mode-card-desc"></div>
+    <div class="mode-card-example">「生き物を見ていると、時間を忘れる。知れば知るほど、まだ知らないことが増えていく感じが好き。」</div>
+  </div>
+  <div class="mode-card" onclick="selectMode('daiko')">
+    <div class="mode-card-title">⚓ 大航海</div>
+    <div class="mode-card-desc"></div>
+    <div class="mode-card-example">「生命とは何かを、ずっと問い続けている。答えより、問いの方が、いつも豊かだ。」</div>
+  </div>
+  <p class="mode-note">あとで変えてもOK！</p>
+</div>
+
+<!-- 画面3: カテゴリ -->
+<div class="screen" id="screen-category">
+  <button class="btn-back" onclick="goTo('screen-mode')">← もどる</button>
+  <div class="section-heading">きみ、なに好き？</div>
+  <div class="category-grid" id="cat-grid"></div>
+</div>
+
+<!-- 画面3b: ゲームスタイル -->
+<div class="screen" id="screen-gamestyle">
+  <button class="btn-back" onclick="goTo('screen-category')">← もどる</button>
+  <div class="section-heading" id="gamestyle-heading">どんな感じで遊ぶのが好き？</div>
+  <div class="sub-grid" id="gamestyle-grid"></div>
+</div>
+
+<!-- 画面4: サブ質問 -->
+<div class="screen" id="screen-sub">
+  <button class="btn-back" id="sub-back-btn" onclick="subBack()">← もどる</button>
+  <div class="section-heading" id="sub-question"></div>
+  <div id="sub-options"></div>
+</div>
+
+<!-- 画面4b: ゲーム2段目 -->
+<div class="screen" id="screen-sub2">
+  <button class="btn-back" onclick="goTo('screen-sub')">← もどる</button>
+  <div class="section-heading" id="sub2-question"></div>
+  <div id="sub2-options"></div>
+</div>
+
+<!-- 画面5: なるほどね -->
+<div class="screen" id="screen-mirror">
+  <button class="btn-back" onclick="mirrorBack()">← もどる</button>
+  <div class="mirror-wrap">
+    <div class="mirror-eyebrow">— きみのことを、地図にしてみた —</div>
+    <div class="mirror-bubble">
+      <div class="mirror-text" id="mirror-text"></div>
+      <div class="mirror-sub" id="mirror-sub"></div>
+    </div>
+    <div class="mirror-note" id="mirror-note"></div>
+    <button class="btn-primary" onclick="proceedToResult()" id="mirror-btn">この地図をひらく →</button>
+  </div>
+</div>
+
+<!-- 画面6: 結果 -->
+<div class="screen" id="screen-result">
+  <button class="btn-back" onclick="goTo('screen-mirror')">← もどる</button>
+  <div id="result-content"></div>
+</div>
+
+
+<script>
+// ─── 状態管理 ───
+let state = {
+  mode: 'hiGaeri',
+  category: '',
+  gameStyle: '',
+  sub1: '',
+  sub2: '',
+  freeText: '',
+  types: []
+};
+
+function goTo(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+function goToMode() { goTo('screen-mode'); }
+function selectMode(m) {
+  state.mode = m;
+  renderCategoryGrid();
+  goTo('screen-category');
+}
+
+const catDefs = [
+  {id:'game',    icon:'🎮', ja:'ゲーム',    hi:'げーむ'},
+  {id:'sports',  icon:'⚽', ja:'スポーツ',  hi:'すぽーつ'},
+  {id:'car',     icon:'🚗', ja:'車',        hi:'くるま'},
+  {id:'creature',icon:'🐛', ja:'生き物',    hi:'いきもの'},
+  {id:'craft',   icon:'🔧', ja:'工作',      hi:'こうさく'},
+  {id:'youtube', icon:'📺', ja:'YouTube',   hi:'ゆーちゅーぶ'},
+  {id:'anime',   icon:'✨', ja:'アニメ',    hi:'あにめ'},
+  {id:'outdoor', icon:'🌲', ja:'外遊び',    hi:'そとあそび'},
+  {id:'weird',   icon:'👁', ja:'変なもの',  hi:'へんなもの'},
+  {id:'other',   icon:'🗝', ja:'その他',    hi:'そのほか'},
+];
+
+function renderCategoryGrid() {
+  const isHi = state.mode === 'hiGaeri';
+  const grid = document.getElementById('cat-grid');
+  if (!grid) return;
+  grid.innerHTML = catDefs.map(c =>
+    `<div class="cat-card" onclick="selectCategory('${c.id}')">
+      <span class="cat-icon">${c.icon}</span>
+      <span class="cat-label">${isHi ? c.hi : c.ja}</span>
+    </div>`
+  ).join('');
+  // カテゴリ画面の見出しも
+  const h = document.querySelector('#screen-category .section-heading');
+  if (h) h.textContent = isHi ? 'きみ、なに すき？' : 'きみ、なに好き？';
+}
+
+function renderGameStyleGrid() {
+  const isHi = state.mode === 'hiGaeri';
+  const grid = document.getElementById('gamestyle-grid');
+  const heading = document.getElementById('gamestyle-heading');
+  if (heading) heading.textContent = isHi ? 'どんな かんじで あそぶのが すき？' : 'どんな感じで遊ぶのが好き？';
+  if (!grid) return;
+  const opts = isHi
+    ? [['solo','ひとりで しゅうちゅうしたい'],['friends','ともだちと いっしょに あそびたい'],['both','どっちも すき']]
+    : [['solo','ひとりで集中したい'],['friends','友だちと一緒に遊びたい'],['both','どっちも好き']];
+  grid.innerHTML = opts.map(([val, label]) =>
+    `<button class="sub-btn wide" onclick="selectGameStyle('${val}')">${label}</button>`
+  ).join('');
+}
+function esc(s) { return s.replace(/'/g, "\\'"); }
+
+// ゲームスタイル選択
+function selectGameStyle(style) {
+  state.gameStyle = style;
+  const isHi = state.mode === 'hiGaeri';
+  const q = isHi ? 'どんな げーむが すき？' : categoryData.game.question;
+  const opts = isHi
+    ? ['まいくら','ふぉとな','ぽけもん','すぷら','すまぶら','げんしん','ぜるだ','ろぶろっくす','そのほか']
+    : categoryData.game.options;
+  renderSubOptions(q, categoryData.game.options, isHi ? opts : null, isHi ? q : null);
+  goTo('screen-sub');
+}
+
+// sub-back
+function subBack() {
+  if (state.category === 'game') goTo('screen-gamestyle');
+  else goTo('screen-category');
+}
+
+// mirrorBack
+function mirrorBack() {
+  if (state.category === 'game' && state.sub1 && gameSubData[state.sub1]) goTo('screen-sub2');
+  else if (state.category === 'other') goTo('screen-sub');
+  else goTo('screen-sub');
+}
+
+// ─── カテゴリデータ ───
+const categoryData = {
+  game:     { question: 'どんなゲームが好き？', options: ['マイクラ','フォトナ','ポケモン','スプラ','スマブラ','原神','ゼルダ','ロブロックス','その他'] },
+  sports:   { question: 'どんなところが好き？', options: ['作戦','チーム','勝負','体を動かすこと','選手','道具','記録','技'] },
+  car:      { question: '車のどこを見るのが好き？', options: ['名前','ロゴ','音','ライト','タイヤ','エンジン','工場','レース','外国の車','はたらく車'] },
+  creature: { question: 'どんなところが好き？', options: ['虫','危険生物','深海','恐竜','かわいい動物','図鑑','進化','観察'] },
+  craft:    { question: 'どんなところが好き？', options: ['作る','こわす','しくみ','道具','ロボット','デザイン','秘密基地','実験'] },
+  youtube:  { question: 'どんなところが好き？', options: ['びっくりするところ','実験','作ってみた','ゲーム実況','生活感','変なもの紹介','サムネやデザイン','リアクション'] },
+  anime:    { question: 'どんなところが好き？', options: ['キャラ','バトル','世界観','笑い','友情','ちょっと怖い','かわいい','物語'] },
+  outdoor:  { question: 'どんなところが好き？', options: ['走る','探検','虫とり','木のぼり','秘密基地','キャンプ','水遊び','雪遊び'] },
+  weird:    { question: 'どんな変なものが好き？', options: ['UMA','妖怪','深海','宇宙','錯覚','こわい話','変な生き物','謎'] }
+};
+
+const gameSubData = {
+  'マイクラ':    { question: 'マイクラで何するのが好き？', options: ['家を作る','洞窟探検','レッドストーン','動物を育てる','サバイバル','友だちと遊ぶ'] },
+  'フォトナ':    { question: 'フォトナで何が好き？', options: ['作戦','戦い','建築','スキン','イベント','友だちと遊ぶ'] },
+  'ポケモン':    { question: 'ポケモンのどこが好き？', options: ['集める','進化','バトル','タイプ相性','かわいい','図鑑'] },
+  'スプラ':      { question: 'スプラのどこが好き？', options: ['チーム','色','ブキ','作戦','キャラ','スピード感'] },
+  'スマブラ':    { question: 'スマブラのどこが好き？', options: ['キャラ','対戦','技','元作品','友だちと遊ぶ'] },
+  '原神':        { question: '原神のどこが好き？', options: ['キャラ','世界観','神話っぽさ','旅','景色','バトル'] },
+  'ゼルダ':      { question: 'ゼルダのどこが好き？', options: ['探索','謎解き','道具','世界観','冒険','敵'] },
+  'ロブロックス':{ question: 'ロブロックスで何するのが好き？', options: ['ゲームを作る','友だちと遊ぶ','いろんなゲームを試す','キャラのカスタム','人気ゲームをやりこむ','自分のワールド'] },
+  'その他':      null
+};
+
+// ─── カテゴリ選択 ───
+function selectCategory(cat) {
+  state.category = cat;
+  state.sub1 = ''; state.sub2 = ''; state.gameStyle = '';
+  if (cat === 'other') {
+    const isHiF = state.mode === 'hiGaeri';
+    document.getElementById('sub-question').textContent = isHiF ? 'なに すき？かいてみて！' : 'なに好き？書いてみて！';
+    document.getElementById('sub-options').innerHTML = isHiF
+      ? `<div class="free-input-wrap"><label>すきなものを かいてね</label>
+         <input type="text" id="free-input" placeholder="れい：きょうりゅう、まじっく…" maxlength="30"></div>
+         <button class="btn-primary" onclick="submitFreeInput()">ちずを ひらく →</button>`
+      : `<div class="free-input-wrap"><label>好きなものを書いてね</label>
+         <input type="text" id="free-input" placeholder="例：恐竜、マジック、料理…" maxlength="30"></div>
+         <button class="btn-primary" onclick="submitFreeInput()">地図をひらく →</button>`;
+    document.getElementById('sub-back-btn').onclick = () => goTo('screen-category');
+    goTo('screen-sub'); return;
+  }
+  if (cat === 'game') { renderGameStyleGrid(); goTo('screen-gamestyle'); return; }
+  const isHi = state.mode === 'hiGaeri';
+  const hiData = {
+    sports:   ['さくせん','ちーむ','しょうぶ','からだを うごかすこと','せんしゅ','どうぐ','きろく','わざ'],
+    car:      ['なまえ','ろご','おと','らいと','たいや','えんじん','こうじょう','れーす','がいこくの くるま','はたらく くるま'],
+    creature: ['むし','きけんせいぶつ','しんかい','きょうりゅう','かわいい どうぶつ','ずかん','しんか','かんさつ'],
+    craft:    ['つくる','こわす','しくみ','どうぐ','ろぼっと','でざいん','ひみつきち','じっけん'],
+    youtube:  ['びっくりする ところ','じっけん','つくってみた','げーむ じっきょう','せいかつかん','へんなもの しょうかい','さむねや でざいん','りあくしょん'],
+    anime:    ['きゃら','ばとる','せかいかん','わらい','ゆうじょう','ちょっと こわい','かわいい','ものがたり'],
+    outdoor:  ['はしる','たんけん','むしとり','きのぼり','ひみつきち','きゃんぷ','みずあそび','ゆきあそび'],
+    weird:    ['うーま','ようかい','しんかい','うちゅう','さっかく','こわいはなし','へんな いきもの','なぞ'],
+  };
+  const hiQ = {
+    sports:   'どんな ところが すき？',
+    car:      'くるまの どこを みるのが すき？',
+    creature: 'どんな ところが すき？',
+    craft:    'どんな ところが すき？',
+    youtube:  'どんな ところが すき？',
+    anime:    'どんな ところが すき？',
+    outdoor:  'どんな ところが すき？',
+    weird:    'どんな へんなものが すき？',
+  };
+  renderSubOptions(
+    categoryData[cat].question,
+    categoryData[cat].options,
+    isHi ? (hiData[cat] || null) : null,
+    isHi ? (hiQ[cat] || null) : null
+  );
+  goTo('screen-sub');
+}
+
+function renderSubOptions(question, options, hiOpts, hiQuestion) {
+  const isHi = state.mode === 'hiGaeri';
+  document.getElementById('sub-question').textContent = (isHi && hiQuestion) ? hiQuestion : question;
+  let html = '<div class="sub-grid">';
+  options.forEach((opt, i) => {
+    const display = (isHi && hiOpts) ? hiOpts[i] : opt;
+    html += `<button class="sub-btn" onclick="selectSub1('${esc(opt)}')">${display}</button>`;
+  });
+  html += '</div>';
+  document.getElementById('sub-options').innerHTML = html;
+}
+
+function submitFreeInput() {
+  const val = document.getElementById('free-input').value.trim();
+  if (!val) { alert('なにか書いてみてね！'); return; }
+  state.freeText = val; state.sub1 = val;
+  state.types = guessFreeType(val); showMirror();
+}
+
+function selectSub1(opt) {
+  state.sub1 = opt;
+  if (state.category === 'game' && opt !== 'その他' && gameSubData[opt]) {
+    const gd = gameSubData[opt];
+    const isHi2 = state.mode === 'hiGaeri';
+    const hiGameSub = {
+      'マイクラ': {q:'まいくらで なにするのが すき？', opts:['いえを つくる','どうくつ たんけん','れっどすとーん','どうぶつを そだてる','さばいばる','ともだちと あそぶ']},
+      'フォトナ': {q:'ふぉとなで なにが すき？', opts:['さくせん','たたかい','けんちく','すきん','いべんと','ともだちと あそぶ']},
+      'ポケモン': {q:'ぽけもんの どこが すき？', opts:['あつめる','しんか','ばとる','たいぷ あいしょう','かわいい','ずかん']},
+      'スプラ': {q:'すぷらの どこが すき？', opts:['ちーむ','いろ','ぶき','さくせん','きゃら','すぴーどかん']},
+      'スマブラ': {q:'すまぶらの どこが すき？', opts:['きゃら','たいせん','わざ','もとさくひん','ともだちと あそぶ']},
+      '原神': {q:'げんしんの どこが すき？', opts:['きゃら','せかいかん','しんわっぽさ','たび','けしき','ばとる']},
+      'ゼルダ': {q:'ぜるだの どこが すき？', opts:['たんさく','なぞとき','どうぐ','せかいかん','ぼうけん','てき']},
+      'ロブロックス': {q:'ろぶろっくすで なにするのが すき？', opts:['げーむを つくる','ともだちと あそぶ','いろんな げーむを ためす','きゃらの かすたむ','にんきげーむを やりこむ','じぶんの わーるど']},
+    };
+    const sub2hi = isHi2 && hiGameSub[opt] ? hiGameSub[opt] : null;
+    document.getElementById('sub2-question').textContent = sub2hi ? sub2hi.q : gd.question;
+    let html = '<div class="sub-grid">';
+    gd.options.forEach((o, i) => {
+      const display = sub2hi ? sub2hi.opts[i] : o;
+      html += `<button class="sub-btn" onclick="selectSub2('${esc(o)}')">${display}</button>`;
+    });
+    html += '</div>';
+    document.getElementById('sub2-options').innerHTML = html;
+    goTo('screen-sub2'); return;
+  }
+  state.types = determineType(); showMirror();
+}
+function selectSub2(opt) { state.sub2 = opt; state.types = determineType(); showMirror(); }
+
+// ─── タイプ判定 ───
+function determineType() {
+  const cat = state.category, s1 = state.sub1, s2 = state.sub2, gs = state.gameStyle;
+  // ゲームスタイルで友だち優先なら life 寄りに
+  const friendsBonus = (gs === 'friends');
+  if (cat === 'game') {
+    if (s1 === 'マイクラ') {
+      if (['家を作る'].includes(s2)) return ['builder'];
+      if (['洞窟探検','サバイバル'].includes(s2)) return ['explorer'];
+      if (['レッドストーン'].includes(s2)) return ['mechanic'];
+      if (['動物を育てる'].includes(s2)) return ['creature'];
+      if (['友だちと遊ぶ'].includes(s2)) return friendsBonus ? ['life','builder'] : ['builder','explorer'];
+      return ['builder'];
+    }
+    if (s1 === 'フォトナ') {
+      if (['作戦','建築'].includes(s2)) return ['strategy'];
+      if (['スキン','イベント'].includes(s2)) return ['builder'];
+      if (['友だちと遊ぶ'].includes(s2)) return friendsBonus ? ['life','strategy'] : ['strategy'];
+      return ['strategy'];
+    }
+    if (s1 === 'ポケモン') {
+      if (['集める','図鑑'].includes(s2)) return ['creature'];
+      if (['バトル','タイプ相性'].includes(s2)) return ['strategy'];
+      if (['進化'].includes(s2)) return ['creature','wonder'];
+      if (['かわいい'].includes(s2)) return ['life'];
+      return ['creature'];
+    }
+    if (s1 === 'スプラ') {
+      if (['色','キャラ'].includes(s2)) return ['builder'];
+      if (['チーム','作戦','ブキ'].includes(s2)) return ['strategy'];
+      if (['スピード感'].includes(s2)) return ['surprise'];
+      return ['strategy'];
+    }
+    if (s1 === 'スマブラ') {
+      if (['キャラ','元作品'].includes(s2)) return ['world'];
+      if (['対戦','技'].includes(s2)) return ['strategy'];
+      if (['友だちと遊ぶ'].includes(s2)) return friendsBonus ? ['life','strategy'] : ['strategy'];
+      return ['strategy'];
+    }
+    if (s1 === '原神') {
+      if (['世界観','神話っぽさ','景色'].includes(s2)) return ['world'];
+      if (['キャラ'].includes(s2)) return ['world','builder'];
+      if (['旅'].includes(s2)) return ['world'];
+      return ['world'];
+    }
+    if (s1 === 'ゼルダ') {
+      if (['探索','冒険'].includes(s2)) return ['explorer'];
+      if (['謎解き','道具'].includes(s2)) return ['mechanic'];
+      if (['世界観'].includes(s2)) return ['world'];
+      return ['explorer'];
+    }
+    if (s1 === 'ロブロックス') {
+      if (['ゲームを作る','自分のワールド'].includes(s2)) return ['builder'];
+      if (['キャラのカスタム'].includes(s2)) return ['builder'];
+      if (['友だちと遊ぶ'].includes(s2)) return friendsBonus ? ['life','builder'] : ['builder','explorer'];
+      if (['いろんなゲームを試す'].includes(s2)) return ['surprise'];
+      if (['人気ゲームをやりこむ'].includes(s2)) return ['strategy'];
+      return ['builder'];
+    }
+    return ['wonder'];
+  }
+  if (cat === 'sports') {
+    if (['作戦','勝負'].includes(s1)) return ['strategy'];
+    if (['チーム'].includes(s1)) return friendsBonus ? ['life','strategy'] : ['strategy'];
+    if (['道具','記録'].includes(s1)) return ['mechanic'];
+    if (['選手'].includes(s1)) return ['world'];
+    if (['体を動かすこと','技'].includes(s1)) return ['explorer'];
+    return ['strategy'];
+  }
+  if (cat === 'car') {
+    if (['エンジン','工場'].includes(s1)) return ['mechanic'];
+    if (['レース'].includes(s1)) return ['strategy','mechanic'];
+    if (['外国の車'].includes(s1)) return ['world'];
+    if (['はたらく車'].includes(s1)) return ['mechanic'];
+    return ['mechanic'];
+  }
+  if (cat === 'creature') {
+    if (['深海','危険生物'].includes(s1)) return ['creature','wonder'];
+    if (['かわいい動物'].includes(s1)) return ['life'];
+    return ['creature'];
+  }
+  if (cat === 'craft') {
+    if (['ロボット','しくみ','道具'].includes(s1)) return ['mechanic'];
+    if (['デザイン','秘密基地','作る'].includes(s1)) return ['builder'];
+    if (['実験','こわす'].includes(s1)) return ['surprise'];
+    return ['mechanic','builder'];
+  }
+  if (cat === 'youtube') {
+    if (['実験','びっくりするところ','変なもの紹介','リアクション'].includes(s1)) return ['surprise'];
+    if (['作ってみた','サムネやデザイン'].includes(s1)) return ['builder'];
+    if (['ゲーム実況'].includes(s1)) return ['wonder'];
+    if (['生活感'].includes(s1)) return ['life'];
+    return ['surprise'];
+  }
+  if (cat === 'anime') {
+    if (['世界観','物語','キャラ'].includes(s1)) return ['world'];
+    if (['バトル','友情'].includes(s1)) return ['strategy'];
+    if (['ちょっと怖い'].includes(s1)) return ['wonder'];
+    if (['かわいい'].includes(s1)) return ['life'];
+    if (['笑い'].includes(s1)) return ['surprise'];
+    return ['world'];
+  }
+  if (cat === 'outdoor') {
+    if (['探検','秘密基地','木のぼり','走る'].includes(s1)) return ['explorer'];
+    if (['虫とり'].includes(s1)) return ['creature'];
+    if (['キャンプ'].includes(s1)) return ['explorer','life'];
+    return ['surprise'];
+  }
+  if (cat === 'weird') {
+    if (['UMA','妖怪','謎','こわい話'].includes(s1)) return ['wonder'];
+    if (['深海'].includes(s1)) return ['creature','wonder'];
+    if (['宇宙'].includes(s1)) return ['wonder'];
+    if (['錯覚','変な生き物'].includes(s1)) return ['surprise'];
+    return ['wonder'];
+  }
+  return ['wonder'];
+}
+
+function guessFreeType(t) {
+  if (/料理|食べ|ごはん/.test(t)) return ['life'];
+  if (/マジック|手品|ふしぎ/.test(t)) return ['wonder'];
+  if (/ロボット|機械|しくみ|発明/.test(t)) return ['mechanic'];
+  if (/虫|生き物|動物|恐竜|深海/.test(t)) return ['creature'];
+  if (/絵|デザイン|漫画|アート/.test(t)) return ['builder'];
+  if (/宇宙|星|天体/.test(t)) return ['wonder'];
+  if (/旅|外国|世界|地図/.test(t)) return ['world'];
+  if (/作戦|将棋|謎解き/.test(t)) return ['strategy'];
+  if (/工作|作る|DIY/.test(t)) return ['builder'];
+  if (/探検|冒険|秘密|キャンプ/.test(t)) return ['explorer'];
+  return ['wonder'];
+}
+
+
+// ─── ミラーテキスト ───
+function buildMirrorText() {
+  const cat = state.category, s1 = state.sub1, s2 = state.sub2, mode = state.mode;
+  if (cat === 'other') {
+    return {
+      main: mode === 'hiGaeri' ? `「${s1}」が すきなんだね。` : `「${s1}」が好きなんだね。`,
+      sub: mode === 'hiGaeri' ? 'そういうの、じっくり みてると、おもしろいものが いっぱいある。' : 'そういうものって、ちゃんと見ていくと、知らなかった世界がひろがっていることがある。',
+      note: isHiM ? 'ちがったら、べつの ちずでも OK。' : 'ちがったら、別の地図でもOK。'
+    };
+  }
+  const mirrors = {
+    'マイクラ': {
+      '家を作る': { main: 'まいくらで、いえを つくるのが すきなんだね。', sub: 'なにを どこに おくか、どう みせるか かんがえながら つくる かんじ。それって、せっけいとか でざいんに ちかい めせんなんだよね。' },
+      '洞窟探検': { main: 'まいくらの どうくつ たんけんが すきなんだね。', sub: 'さきが みえない くらやみに すすんでいく かんじ。なにが あるか わからないのに、いきたくなる。' },
+      'レッドストーン': { main: 'れっどすとーんが すきなんだね。', sub: 'どう つなぐと うごくか、ためして たしかめる。あれって、でんきや きかいの しくみと おなじ かんがえかたなんだよ。' },
+      '動物を育てる': { main: 'まいくらで どうぶつを そだてるのが すきなんだね。', sub: 'こむぎを もっていくと よってくる。あの いきものの うごき、よく みてるよね。' },
+      'サバイバル': { main: 'まいくらの さばいばるが すきなんだね。', sub: 'どうぐを そろえて、きょてんを つくって、よるを のりこえる。なにを どの じゅんばんで やるか、ずっと かんがえてる かんじ。' },
+      '友だちと遊ぶ': { main: 'まいくらを ともだちと あそぶのが すきなんだね。', sub: 'だれが なにを たんとうして、どこに なにを つくるか。いっしょに きめながら すすめていくのが おもしろい。' }
+    },
+    'フォトナ': {
+      '作戦': { main: 'ふぉとなで さくせんを かんがえるのが すきなんだね。', sub: 'あいてが どこに いるか、どの るーとで うごくか。さきを よみながら うごく かんじ。' },
+      '戦い': { main: 'ふぉとなの ばとるが すきなんだね。', sub: 'はんのう そくど、ねらい、たいみんぐ。からだで おぼえていく やつ。' },
+      '建築': { main: 'ふぉとなで けんちくするのが すきなんだね。', sub: 'すばやく かたちを つくる。あれって、くうかんを かんがえる ちからが すごく きたえられてる。' },
+      'スキン': { main: 'ふぉとなの すきんが すきなんだね。', sub: 'どの すきんが かっこいいか、どんな でざいんか、ちゃんと みてるんだね。' },
+      'イベント': { main: 'ふぉとなの いべんとが すきなんだね。', sub: 'げーむの なかで おきる とくべつな できごと。せかいが かわっていくのを みるのが すきなんだ。' },
+      '友だちと遊ぶ': { main: 'ふぉとなを ともだちと あそぶのが すきなんだね。', sub: 'ちーむで うごく、こえを かけあう。そういう いっしょに なにかする かんじが すきなんだ。' }
+    },
+    'ポケモン': {
+      '集める': { main: 'ぽけもんを あつめるのが すきなんだね。', sub: 'こんぷりーとしたい。ぜんぶ てに いれたい。そういうのって、ずかんを うめていく かんかくに ちかい。' },
+      '進化': { main: 'ぽけもんの しんかが すきなんだね。', sub: 'かたちが かわる、つよくなる。しんかって なぜ おきるのか、ほんものの いきものでも おなじことが おきてる。' },
+      'バトル': { main: 'ぽけもんの ばとるが すきなんだね。', sub: 'たいぷ あいしょう、わざの せんたく、こうたいの たいみんぐ。いって いってに いみが ある。' },
+      'タイプ相性': { main: 'ぽけもんの たいぷ あいしょうが すきなんだね。', sub: 'どの たいぷが なにに つよくて よわいか、ぜんぶ おぼえてるもんね。それって ぶんるいの ちからだよ。' },
+      'かわいい': { main: 'かわいい ぽけもんが すきなんだね。', sub: 'でざいんを よく みてる。どんな かたちが すきか、じぶんの かんかくが ある。' },
+      '図鑑': { main: 'ぽけもん ずかんが すきなんだね。', sub: 'せいそくち、たいぷ、せつめいぶん。ぜんぶ よむ たいぷでしょ。' }
+    },
+    'スプラ': {
+      'チーム': { main: 'すぷらの ちーむで うごく かんじが すきなんだね。', sub: 'だれが どこを ぬるか、どう れんけいするか。いっしょに うごいて うまくいったとき きもちいいよね。' },
+      '色': { main: 'すぷらの いろが すきなんだね。', sub: 'いんくが ひろがっていく かんじ、いろの くみあわせ。めで ちゃんと みてる。' },
+      'ブキ': { main: 'すぷらの ぶきが すきなんだね。', sub: 'どの ぶきが じぶんに あうか、ぶきによって たたかいかたが まったく かわる。ためしながら えらぶのが おもしろい。' },
+      '作戦': { main: 'すぷらで さくせんを かんがえるのが すきなんだね。', sub: 'どこを ぬる、どの るーとで いく。ちーむで かんがえながら うごく かんじ。' },
+      'キャラ': { main: 'すぷらの きゃらが すきなんだね。', sub: 'でざいんとか せかいかんが かっこいいよね。あの せんす、ちゃんと みてる。' },
+      'スピード感': { main: 'すぷらの すぴーどかんが すきなんだね。', sub: 'ぬって、すすんで、にげて、また ぬる。あの はやさが きもちいい。' }
+    },
+    'スマブラ': {
+      'キャラ': { main: 'すまぶらの きゃらが すきなんだね。', sub: 'どの きゃらが つよい、どんな わざが ある。きゃらを おぼえるの すきなんだ。' },
+      '対戦': { main: 'すまぶらの たいせんが すきなんだね。', sub: 'あいての うごきを よんで、かえす。かけひきが いちばん おもしろい ところ。' },
+      '技': { main: 'すまぶらの わざが すきなんだね。', sub: 'こんぼ、たいみんぐ、ふかしかた。わざの しくみを ちゃんと しってる。' },
+      '元作品': { main: 'すまぶらに でてくる きゃらの もとの げーむが きになるんだね。', sub: 'すまぶらって、いろんな げーむの せかいが あつまってる。きになった きゃらから、もとの げーむを しりたくなる。' },
+      '友だちと遊ぶ': { main: 'すまぶらを ともだちと あそぶのが すきなんだね。', sub: 'おなじ がめんで、よこに すわって。そういう あそびかたが いちばん たのしいよね。' }
+    },
+    '原神': {
+      'キャラ': { main: 'げんしんの きゃらが すきなんだね。', sub: 'びじゅある、こえ、わざ、すとーりー。ぜんぶ こみで すきに なる かんじ。' },
+      '世界観': { main: 'げんしんの せかいかんが すきなんだね。', sub: 'くにごとに ふんいきが ぜんぜん ちがう。あの つくりこみは、ほんものの ぶんかや しんわを さんこうに してるんだよ。' },
+      '神話っぽさ': { main: 'げんしんの しんわっぽい かんじが すきなんだね。', sub: 'もちーふに なってる しんわ、しらべてみると さらに おもしろい。げーむの おくに ほんものの しんわが ある。' },
+      '旅': { main: 'げんしんの たびが すきなんだね。', sub: 'しらない ばしょを あるいて、みつける。それって たんけんの ほんしつと いっしょだよ。' },
+      '景色': { main: 'げんしんの けしきが すきなんだね。', sub: 'たかい ところから みえる けしき、ゆうひの いろ。そういうのを ちゃんと とまって みてるんだね。' },
+      'バトル': { main: 'げんしんの ばとるが すきなんだね。', sub: 'げんその くみあわせ、ちーむの へんせい。かんがえることが おおい ばとるだよね。' }
+    },
+    'ゼルダ': {
+      '探索': { main: 'ぜるだで たんさくするのが すきなんだね。', sub: 'あの まーく なんだろう、あの とうに のぼったら なにが みえるか。さきに すすまずに よりみちしてる たいぷでしょ。' },
+      '謎解き': { main: 'ぜるだの なぞときが すきなんだね。', sub: 'どう つかえば いいか かんがえて、きづいたときの「そういうことか」の きもちよさ。' },
+      '道具': { main: 'ぜるだの どうぐが すきなんだね。', sub: 'どの どうぐを どこで つかうか。どうぐの しくみを りかいして つかう かんかく、いいよね。' },
+      '世界観': { main: 'ぜるだの せかいかんが すきなんだね。', sub: 'しんわと ぼうけんと なぞが まざった せかい。あの つくりこみ、ずっと みていられる。' },
+      '冒険': { main: 'ぜるだの ぼうけんが すきなんだね。', sub: 'しらない ばしょに ふみこむ かんじ。つぎに なにが あるか わからないのに いきたくなる。' },
+      '敵': { main: 'ぜるだの てきが すきなんだね。', sub: 'たおしかたを かんがえる。どの じゃくてんか、どの たいみんぐか。けんきゅうする かんじ。' }
+    },
+    'ロブロックス': {
+      'ゲームを作る': { main: 'ろぶろっくすで、げーむを つくるのが すきなんだね。', sub: 'あそぶだけじゃなくて、つくる がわに まわりたい。それって、ぜんぜん ちがう めせんだよ。' },
+      '友だちと遊ぶ': { main: 'ろぶろっくすを ともだちと あそぶのが すきなんだね。', sub: 'いっしょに いろんな げーむを ためして、わいわいする かんじが すきなんだ。' },
+      'いろんなゲームを試す': { main: 'ろぶろっくすで いろんな げーむを ためすのが すきなんだね。', sub: 'どれが おもしろいか、じぶんで たしかめないと きが すまない かんじ。' },
+      'キャラのカスタム': { main: 'ろぶろっくすの きゃらの かすたむが すきなんだね。', sub: 'どんな みために するか、じぶんだけの きゃらを つくる こだわりが ある。' },
+      '人気ゲームをやりこむ': { main: 'ろぶろっくすの にんきげーむを やりこむのが すきなんだね。', sub: 'うまくなりたい、もっと できるように なりたい。その かんかくが つよい。' },
+      '自分のワールド': { main: 'ろぶろっくすで じぶんの わーるどを つくるのが すきなんだね。', sub: 'じぶんの あたまの なかに ある せかいを、じっさいに かたちに したい。' }
+    }
+  };
+  const otherMirrors = {
+    sports: {
+      '作戦': { main: 'すぽーつで さくせんを かんがえるのが すきなんだね。', sub: 'あいての くせを よむ、どこに うごくか さきに かんがえる。しょうぶの まえから、もう かんがえてる。' },
+      'チーム': { main: 'ちーむで うごく かんじが すきなんだね。', sub: 'だれが どこを たんとうして、どう ふぉろーするか。ひとりじゃ だせない ちからが すきなんだ。' },
+      '勝負': { main: 'しょうぶの しゅんかんが すきなんだね。', sub: 'きまる、きめた、まけた。あの ひりひりした かんじが たまらない。' },
+      '体を動かすこと': { main: 'からだを うごかすのが すきなんだね。', sub: 'はしる、とぶ、なげる。からだで かんじる かんかくが きもちいい。' },
+      '選手': { main: 'せんしゅを みるのが すきなんだね。', sub: 'あの うごき、あの はんだん。ぷろの うごきを ちゃんと みてるんだね。' },
+      '道具': { main: 'すぽーつの どうぐが すきなんだね。', sub: 'らけっと、すぱいく、ぐろーぶ。どうぐによって うごきかたが かわる。そういう しくみが きになる。' },
+      '記録': { main: 'きろくを みるのが すきなんだね。', sub: 'なんびょう、なんめーとる、なんぼん。すうじで れきしが わかる。' },
+      '技': { main: 'すぽーつの わざが すきなんだね。', sub: 'からだでしか だせない わざ。れんしゅうして できるように なった しゅんかんが ある。' }
+    },
+    car: {
+      '名前': { main: 'くるまの なまえが すきなんだね。', sub: 'めーかーと しゃしゅを ぜんぶ おぼえてる かんじ。みただけで「あれだ」って わかる。' },
+      'ロゴ': { main: 'くるまの ろごが すきなんだね。', sub: 'あの まーくの でざいん、くにごとに ぜんぜん ちがう。ちゃんと みてるんだね。' },
+      '音': { main: 'くるまの おとが すきなんだね。', sub: 'えんじんおん、はいきおん。あの おとの ちがい、ちゃんと ききわけてる。' },
+      'ライト': { main: 'くるまの らいとの でざいんが すきなんだね。', sub: 'へっどらいとの かたちで くるまの いめーじが かわる。めみたいな かんじが するよね。' },
+      'タイヤ': { main: 'くるまの たいやが すきなんだね。', sub: 'あの ぱたーんの ちがい、なんで みぞが あるのか。しくみが きになる たいぷ。' },
+      'エンジン': { main: 'くるまの えんじんが すきなんだね。', sub: 'どうやって あの ちからが うまれるのか。きかいの しくみを ちゃんと しりたいんだ。' },
+      '工場': { main: 'くるまが つくられる こうじょうが すきなんだね。', sub: 'ろぼっとが くみたてる えいぞうとか、みていると じかんを わすれる。' },
+      'レース': { main: 'くるまの れーすが すきなんだね。', sub: 'たいや こうかんの はやさ、こーなりんぐの かくど。あの いっしゅん いっしゅんに さくせんが ある。' },
+      '外国の車': { main: 'がいこくの くるまが すきなんだね。', sub: 'くにごとに でざいんの かんかくが ちがう。くるまから せかいの ことが わかってくる。' },
+      'はたらく車': { main: 'はたらく くるまが すきなんだね。', sub: 'くれーん、だんぷ、こんくりーと みきさー。でかくて、つよくて、しごとを してる かんじが すきなんだ。' }
+    },
+    creature: {
+      '虫': { main: 'むしが すきなんだね。', sub: 'ちいさいのに、すごく ふくざつな からだを してる。ちかくで みると もっと おもしろい。' },
+      '危険生物': { main: 'きけん せいぶつが すきなんだね。', sub: 'なぜ つよいのか、どんな ぶきを もってるのか。こわいけど しりたくなる。' },
+      '深海': { main: 'しんかいが すきなんだね。', sub: 'ひかりが とどかない うみの そこ。なんで そんな かたちなのか、なんで ひかるのか。なぞばかり。' },
+      '恐竜': { main: 'きょうりゅうが すきなんだね。', sub: 'もう そんざいしない いきものが、かせきから かたちが わかる。それだけでも すごくない？' },
+      'かわいい動物': { main: 'かわいい どうぶつが すきなんだね。', sub: 'どの どうぶつが かわいいか、じぶんの かんかくが ちゃんと ある。' },
+      '図鑑': { main: 'ずかんが すきなんだね。', sub: 'ぜんぶ のってる、ぜんぶ みたい。あの「ぜんぶ まとまってる かん」が すきなんだ。' },
+      '進化': { main: 'しんかが すきなんだね。', sub: 'なぜ いまの かたちに なったのか。ながい じかんを かけた へんかの はなし。' },
+      '観察': { main: 'いきものを かんさつするのが すきなんだね。', sub: 'じっと みてると、うごきの くせとか たべかたとか きづくことが ある。' }
+    },
+    craft: {
+      '作る': { main: 'こうさくで つくるのが すきなんだね。', sub: 'さいしょは なにも ない ところから、かたちに なる。あの かていが いちばん たのしいんだよね。' },
+      'こわす': { main: 'こわすのが すきなんだね。', sub: 'ばらばらに すると、なかが どう なってるか わかる。こわすのって、しくみを しる いりぐちなんだよ。' },
+      'しくみ': { main: 'しくみを しらべるのが すきなんだね。', sub: 'どうやって うごくのか、なぜ そうなってるのか。わかったとき「そういうことか」って なる。' },
+      '道具': { main: 'どうぐが すきなんだね。', sub: 'どの どうぐを つかえば うまくいくか、かんがえながら えらぶのが たのしい。' },
+      'ロボット': { main: 'ろぼっとが すきなんだね。', sub: 'うごく、かんがえる、さぎょうする。あの しくみの つみかさねかたが おもしろい。' },
+      'デザイン': { main: 'こうさくの でざいんが すきなんだね。', sub: 'どう みせるか、どんな かたちに するか。つくる まえから いめーじが うかぶ たいぷでしょ。' },
+      '秘密基地': { main: 'ひみつきちが すきなんだね。', sub: 'じぶんだけの ばしょ、じぶんで つくった ばしょ。あの かんじが いちばん すきなんだ。' },
+      '実験': { main: 'じっけんが すきなんだね。', sub: 'やってみないと わからない。ためして、しっぱいして、また ためす。その くりかえしが たのしい。' }
+    },
+    youtube: {
+      'びっくりするところ': { main: 'ゆーちゅーぶの びっくりする ところが すきなんだね。', sub: 'えっ、そんなこと あるの？って なる しゅんかんが すき。よそうを こえてくる かんじ。' },
+      '実験': { main: 'ゆーちゅーぶで じっけんを みるのが すきなんだね。', sub: 'やってみないと わからない。あの「けっかが みたい」かんが とまらない。' },
+      '作ってみた': { main: '「つくってみた」けいが すきなんだね。', sub: 'どうやって つくったか、ざいりょうは なにか。かていを みるのが すきなんだ。' },
+      'ゲーム実況': { main: 'げーむ じっきょうが すきなんだね。', sub: 'ぷれいしながら しゃべる かんじ、してんが みれる。あの たのしさは たしかに ある。' },
+      '生活感': { main: 'ゆーちゅーぶの せいかつかんが すきなんだね。', sub: 'だれかの にちじょうを みる かんじ。あの「のぞきみ してる」かんが いいよね。' },
+      '変なもの紹介': { main: 'へんな もの しょうかいが すきなんだね。', sub: 'え、そんなもの あるの？よのなかには しらないものが まだまだ ある。' },
+      'サムネやデザイン': { main: 'さむねの でざいんが きになるんだね。', sub: 'どんな もじで、どんな いろで、なんの しゃしんか。みた しゅんかんに はんだんしてる。そういう めが ある。' },
+      'リアクション': { main: 'りあくしょん どうがが すきなんだね。', sub: 'おどろく、わらう、かんどうする。ひとの はんのうを みるのが すきなんだ。' }
+    },
+    anime: {
+      'キャラ': { main: 'あにめの きゃらが すきなんだね。', sub: 'あの きゃらの かんがえかた、うごき、こえ。ぜんぶ こみで すきに なる かんじ。' },
+      'バトル': { main: 'あにめの ばとるが すきなんだね。', sub: 'わざの なまえ、ひっさつわざの だしかた、しょうぶの かけひき。ちゃんと みてるんだね。' },
+      '世界観': { main: 'あにめの せかいかんが すきなんだね。', sub: 'せってい、ちず、るーる。つくりこまれた せかいを ぜんぶ しりたくなる。' },
+      '笑い': { main: 'あにめの わらいが すきなんだね。', sub: 'ぎゃぐの たいみんぐ、きゃらの はんのう。わらいの「しかけ」を わかってる。' },
+      '友情': { main: 'あにめの ゆうじょうが すきなんだね。', sub: 'いっしょに いる、たすける、しんじる。そういう かんけいが いちばん ささるんだね。' },
+      'ちょっと怖い': { main: 'ちょっと こわい あにめが すきなんだね。', sub: 'ぞくっとする かんじ、なぞが ある かんじ。こわいのに みたくなる。' },
+      'かわいい': { main: 'かわいい あにめが すきなんだね。', sub: 'きゃらの でざいん、いろ、うごき。かわいいって かんかくが ちゃんと ある。' },
+      '物語': { main: 'あにめの ものがたりが すきなんだね。', sub: 'どうなるんだろうって きになる。ふくせんとか、けつまつとか。はなしの つくりかたが きになるんだ。' }
+    },
+    outdoor: {
+      '走る': { main: 'はしるのが すきなんだね。', sub: 'はやくなる かんかく、からだが うごく かんかく。それだけで きもちいいことが ある。' },
+      '探検': { main: 'そとを たんけんするのが すきなんだね。', sub: 'あそこ いったことない、なにが あるか みてきたい。そういうの、とめられないよね。' },
+      '虫とり': { main: 'むしとりが すきなんだね。', sub: 'どこに いるか、どう ちかづくか。むしの ことを しってるから つかまえられる。' },
+      '木のぼり': { main: 'きのぼりが すきなんだね。', sub: 'どこに あしを かけるか、どこまで のぼれるか。からだで かんがえる かんじ。' },
+      '秘密基地': { main: 'ひみつきちが すきなんだね。', sub: 'じぶんだけの ばしょ、だれかと つくる ばしょ。あの かんじは とくべつだよね。' },
+      'キャンプ': { main: 'きゃんぷが すきなんだね。', sub: 'ひを おこす、てんとを はる、はんごうで ごはんを つくる。ぜんぶ じぶんで やる かんじが いい。' },
+      '水遊び': { main: 'みずあそびが すきなんだね。', sub: 'かわの ながれ、みずの かんしょく、みずしぶき。あの かんかくは なつにしか ない。' },
+      '雪遊び': { main: 'ゆきあそびが すきなんだね。', sub: 'ふむ かんしょく、つもる かたち、ゆきだるま。あの せかいが すきなんだ。' }
+    },
+    weird: {
+      'UMA': { main: 'うーまが すきなんだね。', sub: 'まだ かくにんされてない いきものの はなし。しんじる？しんじない？その はんだん じたいが おもしろい。' },
+      '妖怪': { main: 'ようかいが すきなんだね。', sub: 'むかしの ひとが「そこに いる」と しんじていた そんざい。ぶんかと こわさが まざってる。' },
+      '深海': { main: 'しんかいが すきなんだね。', sub: 'ひかりが とどかない、すいあつが すごい、でも なにかが いる。げんじつなのに しんじられない せかい。' },
+      '宇宙': { main: 'うちゅうが すきなんだね。', sub: 'はしっこが ない、じかんが ちがう、ぶらっくほーるが ある。すけーるが おおきすぎて あたまが おかしくなりそう。' },
+      '錯覚': { main: 'さっかくが すきなんだね。', sub: 'みえてるのに、しんじられない。のうが かってに はんだんしてる。それが おもしろい。' },
+      'こわい話': { main: 'こわい はなしが すきなんだね。', sub: 'ぞくっとする かんじを じぶんから もとめに いく。こわいのに とまらない。' },
+      '変な生き物': { main: 'へんな いきものが すきなんだね。', sub: 'ありえない かたち、ありえない のうりょく。いきものって ほんとうに じゆうだよね。' },
+      '謎': { main: 'なぞが すきなんだね。', sub: 'とけない、せつめいできない。でも きになる。そういうものから めが はなせない。' }
+    }
+  };
+  
+
+  const isHiM = mode === 'hiGaeri';
+  let main = isHiM ? 'えらんだものを、ちずにしてみた。' : '選んだものを、地図にしてみた。';
+  let sub  = isHiM ? 'きみのことが、すこし みえてきたかも。' : 'きみのことが、少し見えてきたかも。';
+  if (cat === 'game') {
+    if (mirrors[s1] && mirrors[s1][s2]) { main = mirrors[s1][s2].main; sub = mirrors[s1][s2].sub; }
+    else if (s1 === 'その他') { main = isHiM ? 'げーむが すきなんだね。' : 'ゲームが好きなんだね。'; sub = isHiM ? 'どんな げーむでも、そのなかに すきな ところがある。' : 'どんなゲームでも、その中に好きなポイントがある。'; }
+  } else if (otherMirrors[cat] && otherMirrors[cat][s1]) {
+    main = otherMirrors[cat][s1].main; sub = otherMirrors[cat][s1].sub;
+  }
+  if (mode === 'hiGaeri') {
+    main = toHiragana(main);
+    sub = toHiragana(sub);
+  }
+  return { main, sub, note: isHiM ? 'ちがった？べつの ちずでも OK。' : 'ちがった？別の地図でもOK。' };
+}
+
+function showMirror() {
+  const m = buildMirrorText();
+  document.getElementById('mirror-text').textContent = m.main;
+  document.getElementById('mirror-sub').textContent = m.sub;
+  document.getElementById('mirror-note').textContent = m.note;
+  const mirrorBtn = document.getElementById('mirror-btn');
+  if (mirrorBtn) mirrorBtn.textContent = state.mode === 'hiGaeri' ? 'この ちずを ひらく →' : 'この地図をひらく →';
+  // eyebrow
+  const eyebrow = document.querySelector('#screen-mirror .mirror-eyebrow');
+  if (eyebrow) eyebrow.textContent = state.mode === 'hiGaeri'
+    ? '— きみのことを、ちずにしてみた —'
+    : '— きみのことを、地図にしてみた —';
+  // mirror画面の「もどる」ボタン
+  const backBtn = document.querySelector('#screen-mirror .btn-back');
+  if (backBtn) backBtn.textContent = state.mode === 'hiGaeri' ? '← もどる' : '← もどる';
+  goTo('screen-mirror');
+}
+function proceedToResult() { showResult(state.types); }
+
+
+// ─── タイプ情報 ───
+const typeInfo = {"builder": {"emoji": "🏗", "name": "世界を作る人", "desc": {"hiGaeri": ["なにかを みると、「こうしたら もっといい」が うかぶ。", "つくってる とちゅうが、いちばん たのしい。", "あたまのなかに、いつも なにかの かたちが ある。"], "ippaku": ["頭の中に、いつも設計図がある。", "完成より、作ってる途中が好きなタイプ。", "「こうしたらどうなるか」を、よく考える。"], "vacance": ["自分だけの世界を持っている。", "それを人に見せたいときと、そっとしておきたいときがある。", "作ることで、考えていることが整理される。"], "daiko": ["作ることは、思考することと同じだと知っている。", "何を作るかより、なぜ作るかを問い続ける。", "完成した瞬間より、次に作るものを考えているとき、いちばん生きている感じがする。"]}, "connection": {"hiGaeri": "つくること、かんがえること、みせること——ぜんぶ、つながってる。", "ippaku": "「作る」って、建築、デザイン、発明、どれにもつながってる地図だよ。", "vacance": "創造・設計・表現という視点は、建築・デザイン・文明の歴史にまでつながる地図だ。", "daiko": "創造の衝動は、人類の文明そのものを動かしてきた根本的な力だ。"}, "places": {"hiGaeri": ["せっけいずの ある ばしょ", "なにかが つくられていく げんば", "じぶんだけの ちず", "「こうしたら もっといい」が あふれる ばしょ", "まだ だれも つくっていない もの"], "ippaku": ["設計図がある場所", "何かが作られていく現場", "自分だけの地図", "「こうしたらもっといい」が溢れている場所", "まだ誰も作っていないもの"], "vacance": ["設計図と現実の間にある場所", "何かが作られる瞬間の現場", "誰かが「こうしたい」と思い描いた世界", "作ることで考えが整理される場所", "まだ存在しないものの設計図"], "daiko": ["創造と思考が交差する場所", "作ることで世界を問い直す現場", "「なぜ作るか」を問い続ける場所", "形になる前のアイデアが漂う場所", "文明を動かしてきた設計図の原点"]}, "items": {"hiGaeri": ["📐 せっけいず", "🔨 どうぐばこ", "🗺 じぶんだけの ちず"], "ippaku": ["📐 設計図", "🔨 道具箱", "🗺 自分だけの地図"], "vacance": ["📐 頭の中の設計図", "🔨 思考の道具箱", "🗺 まだ描かれていない地図"], "daiko": ["📐 思想としての設計図", "🔨 概念を形にする道具", "🗺 まだ誰も見ていない地図"]}}, "strategy": {"emoji": "🧭", "name": "作戦を作る人", "desc": {"hiGaeri": ["きづいたら、つぎのてを かんがえてる。", "あいてが どううごくか、さきに よむのが すき。", "かつより、よみあいが たのしい。"], "ippaku": ["「なんでそう動いたんだろう」が、ずっと頭に残る。", "作戦を立てるとき、一番集中できる。", "負けたとき、理由を考えずにいられない。"], "vacance": ["物事を、仕組みとして見るくせがある。", "感情より、理由で動く場面が多い。", "でも、人の気持ちを読むのも得意だったりする。"], "daiko": ["世界は、読み解けるパターンでできていると思っている。", "感情にも、行動にも、必ず理由がある。", "その理由を見つけることが、何より面白い。"]}, "connection": {"hiGaeri": "さくせん、なぞとき、ひとのきもち——ぜんぶ、おなじちずかもしれない。", "ippaku": "「先を読む」力って、ゲームだけじゃない。将棋も、スポーツも、歴史の名将も同じ地図。", "vacance": "読み合い・戦略・心理——それは歴史上の名将や、名探偵たちと同じ地図だ。", "daiko": "戦略的思考は、チェスから外交まで、人類の意思決定の中心にある地図だ。"}, "places": {"hiGaeri": ["よみあいが おきる ばしょ", "あいての つぎの てが みえる ばしょ", "めいろと かくれんぼの さかいめ", "「つぎ どうなる？」の れんぞく", "だれも きづいていない ルール"], "ippaku": ["読み合いが起きる場所", "相手の次の手が見える場所", "迷路とかくれんぼの境目", "「次どうなる？」の連続", "誰も気づいていないルール"], "vacance": ["読み合いと心理戦が交差する場所", "相手の動きの理由が見える場所", "ルールの裏側にある意図", "「なぜそう動いたか」の答えがある場所", "勝負より読み合いが面白い世界"], "daiko": ["人間の行動パターンが解読できる場所", "歴史上の名将たちが思考した場所", "感情と論理が交差する戦略の核心", "「なぜ人はそう動くか」の答え", "世界を動かした意思決定の現場"]}, "items": {"hiGaeri": ["🧭 コンパス", "📝 さくせんメモ", "👀 よく みる め"], "ippaku": ["🧭 コンパス", "📝 作戦メモ", "👀 よく見る目"], "vacance": ["🧭 状況を読むコンパス", "📝 分析メモ", "👀 構造を見抜く目"], "daiko": ["🧭 世界を読むコンパス", "📝 思想としての戦略メモ", "👀 本質を見抜く目"]}}, "world": {"emoji": "🌍", "name": "世界を旅する人", "desc": {"hiGaeri": ["しらない ばしょの はなしを きくと、いきたくなる。", "「あそこは どんな かんじなんだろう」が よく うかぶ。", "ちずを みるのが、なんとなく すき。"], "ippaku": ["ここじゃないどこかに、もっと面白い世界がある気がしている。", "知らない文化や言葉に、自然と目がいく。", "旅先で出会う人の話が、一番好きだったりする。"], "vacance": ["自分がどこにいるかより、どこへ行けるかを考えている。", "「普通」の外側に、本当に面白いものがあると知っている。", "知らない世界を知るたびに、自分のことも少しわかる気がする。"], "daiko": ["世界の広さが、自分を自由にしてくれると知っている。", "どこにいても、ここが全てだとは思わない。", "旅することと、考えることは、自分の中で同じことだ。"]}, "connection": {"hiGaeri": "しらない世界のことは、本のなかにも、地図のなかにも、たくさんある。", "ippaku": "「知らない世界」って、ゲームの外側にもある。神話、地理、歴史、文化——全部つながってる地図。", "vacance": "世界を旅する感覚は、神話・地理・文学・文化——すべてに通じる地図だ。", "daiko": "異文化への好奇心は、人類が世界を理解し続けてきた最も根本的な力だ。"}, "places": {"hiGaeri": ["まだ いったことない くに", "しらない ことばが とびかう ばしょ", "ちずの はしっこ", "しんわが うまれた ばしょ", "「ここじゃない どこか」"], "ippaku": ["まだ行ったことない国", "知らない言葉が飛び交う場所", "地図の端っこ", "神話が生まれた場所", "「ここじゃないどこか」"], "vacance": ["「普通」の外側にある世界", "文化と神話が重なる場所", "地図に載っていない物語", "知らない世界を知るたびに自分が変わる場所", "旅することと考えることが同じになる場所"], "daiko": ["世界の多様性が人間を自由にする場所", "文明・神話・地理が交差する根源", "「ここが全て」ではないと知っている人が辿り着く場所", "旅と思考が融合する場所", "世界の広さが自分を定義する場所"]}, "items": {"hiGaeri": ["🌍 せかいちず", "🎒 たびの カバン", "🗝 しらない とびらの カギ"], "ippaku": ["🌍 世界地図", "🎒 旅のカバン", "🗝 知らない扉のカギ"], "vacance": ["🌍 どこへでも行ける地図", "🎒 軽くて深い旅のカバン", "🗝 異文化への扉のカギ"], "daiko": ["🌍 果てのない世界地図", "🎒 思想を運ぶカバン", "🗝 世界の本質への扉"]}}, "creature": {"emoji": "🐛", "name": "生き物を見つける人", "desc": {"hiGaeri": ["ちいさい いきものでも、ちゃんと みる。", "しらない いきものの はなしを きくと、もっと しりたくなる。", "「なんで この かたちなんだろう」が よく うかぶ。"], "ippaku": ["生き物には、理由がある。", "その理由を知ると、もっと好きになる。", "図鑑を端から読むか、気になるページだけ何度も見るか、どちらかだと思う。"], "vacance": ["生き物を見ていると、時間を忘れる。", "「かわいい」と「すごい」が、同時にくる。", "知れば知るほど、まだ知らないことが増えていく感じが好き。"], "daiko": ["生命とは何かを、ずっと問い続けている。", "一つの生き物を深く知ることが、世界の仕組みに触れることだと知っている。", "答えより、問いの方が、いつも豊かだ。"]}, "connection": {"hiGaeri": "いきものには、まだだれも知らないひみつが、いっぱいある。", "ippaku": "生き物の「なぜ？」を追い続けた人たちが、科学を作ってきた。そういう地図。", "vacance": "ファーブルもダーウィンも、生き物への純粋な好奇心から始まった。同じ地図を持っている。", "daiko": "生命への問いは、進化論から分子生物学まで、科学の最前線を常に動かしてきた。"}, "places": {"hiGaeri": ["まだ なまえのついていない いきものが いる ばしょ", "ずかんの さいごの ページの さき", "ひかりの とどかない うみの そこ", "だれも かんさつしていない くさむら", "しんかの とちゅう"], "ippaku": ["まだ名前のついていない生き物がいる場所", "図鑑の最後のページの先", "光の届かない海の底", "誰も観察していない草むら", "進化の途中"], "vacance": ["「なぜその形なのか」の答えがある場所", "進化の時間が見える場所", "知れば知るほど謎が増える生き物の世界", "観察することで世界が変わる場所", "「かわいい」と「すごい」が同時にある場所"], "daiko": ["生命の定義が問い直される場所", "進化の必然と偶然が交差する地点", "一つの生き物を深く知ることで世界全体が見える場所", "答えより問いが豊かな生命の探究", "科学の最前線と生命の謎が出会う場所"]}, "items": {"hiGaeri": ["🔍 むしめがね", "📓 かんさつノート", "🐾 あしあと"], "ippaku": ["🔍 虫めがね", "📓 観察ノート", "🐾 足あと"], "vacance": ["🔍 深く見る虫めがね", "📓 発見を記録するノート", "🐾 生き物の痕跡"], "daiko": ["🔍 本質を見る目", "📓 問いを記録するノート", "🐾 生命の痕跡"]}}, "mechanic": {"emoji": "🔧", "name": "しくみを見つける人", "desc": {"hiGaeri": ["「どうやって うごくの？」が すぐ うかぶ。", "わけてみたい、あけてみたい、ためしてみたい。", "せつめいしょより、じっさいに さわる ほうが はやい。"], "ippaku": ["仕組みがわかると、急に好きになる。", "「なぜそうなるのか」を知らないと、なんとなく落ち着かない。", "同じものでも、知ってる人と知らない人では、見え方が全然違うと思っている。"], "vacance": ["世界は、仕組みでできていると思っている。", "その仕組みを一つ理解するたびに、世界が少し広くなる感じがある。", "複雑なものほど、面白い。"], "daiko": ["仕組みを知ることは、世界を再設計することだ。", "当たり前の裏側に、必ず誰かの発明がある。", "その積み重ねの上に、自分たちがいる。"]}, "connection": {"hiGaeri": "しくみをしることは、なんでも、つながっていく。", "ippaku": "「しくみを知る」って、機械だけじゃない。コンピュータ、人体、自然——全部つながってる地図。", "vacance": "仕組みへの探究心は、科学・工学・発明——すべての基礎にある地図だ。", "daiko": "世界の仕組みを解明しようとする衝動が、科学技術文明の全てを生み出してきた。"}, "places": {"hiGaeri": ["きかいの なか", "「なんで こう うごくの？」の こたえが ある ばしょ", "だれかが はつめいした しゅんかん", "ぶんかいしたら でてくる せかい", "あたりまえの うらがわ"], "ippaku": ["機械の中", "「なんでこう動くの？」の答えがある場所", "誰かが発明した瞬間", "分解したら出てくる世界", "当たり前の裏側"], "vacance": ["世界は仕組みでできているという確信", "一つの仕組みを理解するたびに広がる世界", "複雑なものの中にある美しいロジック", "発明が世界を変えた瞬間", "「なぜそうなるか」が解けた瞬間"], "daiko": ["仕組みを知ることで世界を再設計できる場所", "当たり前の裏に積み重なった発明の歴史", "科学技術文明の根源にある好奇心", "「なぜ」が世界を変えてきた現場", "仕組みと思想が融合する場所"]}, "items": {"hiGaeri": ["🔧 どうぐセット", "⚙️ はぐるま", "📊 せっけいず と すうしき"], "ippaku": ["🔧 工具セット", "⚙️ 歯車", "📊 設計図と数式"], "vacance": ["🔧 複雑なものを解く工具", "⚙️ 世界を動かす歯車", "📊 美しい設計図"], "daiko": ["🔧 世界を再設計する工具", "⚙️ 文明を動かす歯車", "📊 思想としての設計図"]}}, "life": {"emoji": "🏡", "name": "くらしを集める人", "desc": {"hiGaeri": ["ちいさいものが、なんとなく すき。", "だれかが ていねいに つくったものに、きづく。", "いごこちのいい ばしょを、じぶんで つくりたくなる。"], "ippaku": ["日常の中に、好きなものが詰まっている。", "特別じゃない一日の中に、大事なものがある気がしている。", "誰かと一緒にいる時間の、細かいところを覚えている。"], "vacance": ["暮らしの中に、美しさを見つける目がある。", "大きな出来事より、小さな積み重ねの方が、自分を作っていると思っている。", "居心地のよさを、大切にしている。"], "daiko": ["何を選んで、何と一緒に生きるか。", "それが、その人の哲学だと知っている。", "小さな暮らしの中に、大きな問いがある。"]}, "connection": {"hiGaeri": "ちいさいせかいには、ちいさいひみつが、たくさんある。", "ippaku": "「日常の小さなもの」を見る目って、文学でも、絵でも、写真でも、同じ地図だよ。", "vacance": "日常の美しさを見つける感性は、文学・絵画・生活文化——すべてに通じる地図だ。", "daiko": "「いかに生きるか」という問いは、哲学・文学・芸術の永遠のテーマだ。"}, "places": {"hiGaeri": ["ちいさいけど かんせいしている せかい", "だれかの だいどころ", "きせつが かわる ばしょ", "ていねいに つくられた もの", "「ここに いていい」と おもえる ばしょ"], "ippaku": ["小さいけど完成している世界", "誰かの台所", "季節が変わる場所", "ていねいに作られたもの", "「ここにいていい」と思える場所"], "vacance": ["日常の中に宿る美しさがある場所", "小さな積み重ねが自分を作る場所", "誰かの暮らしの細部", "居心地のよさを大切にしている場所", "「何を選んで生きるか」が見える場所"], "daiko": ["「いかに生きるか」を問い続けた人たちの場所", "小さな暮らしの中に大きな哲学がある場所", "何を選んで何と一緒に生きるかの答え", "日常の美しさが芸術になる場所", "暮らしと思想が重なる場所"]}, "items": {"hiGaeri": ["🏡 ちいさな いえ", "🌿 そだてているもの", "☕ あたたかい もの"], "ippaku": ["🏡 小さな家", "🌿 育てているもの", "☕ あたたかいもの"], "vacance": ["🏡 居心地のいい場所", "🌿 丁寧に育てたもの", "☕ 暮らしの温度"], "daiko": ["🏡 哲学としての家", "🌿 時間をかけて育てたもの", "☕ 人生の温度"]}}, "surprise": {"emoji": "⚡", "name": "びっくりを探す人", "desc": {"hiGaeri": ["「えっ、そんなこと あるの？」が すき。", "よそうを はずされると、うれしい。", "しってることより、しらないことの ほうが おもしろいと おもってる。"], "ippaku": ["常識をひっくり返されるのが、気持ちいい。", "「当たり前」を疑うくせがある。", "びっくりした話を、誰かにすぐ話したくなる。"], "vacance": ["世界には、まだ信じられない本当のことが、たくさんある。", "それを見つけるたびに、もっと探したくなる。", "「ありえない」が、一番好きな言葉かもしれない。"], "daiko": ["予測できないことが、世界を動かしてきた。", "常識の外側にこそ、本質がある。", "驚くことをやめた瞬間、思考が止まると知っている。"]}, "connection": {"hiGaeri": "びっくりは、かがくにも、れきしにも、いきものにも、ある。", "ippaku": "「びっくり」って、科学の発見、歴史の逆転、生き物の進化——全部につながってる地図。", "vacance": "驚きへの感度は、科学的探究の原動力そのものだ。その地図は広い。", "daiko": "「ありえない」を追い続けた人間が、世界の認識を何度も塗り替えてきた。"}, "places": {"hiGaeri": ["「えっ、そんなことあるの？」の れんぞく", "じょうしきの すぐ そとがわ", "よそうが ぜんぶ はずれる ばしょ", "しんじられない ほんとうの はなし", "「ありえない」が ある ばしょ"], "ippaku": ["「えっ、そんなことあるの？」の連続", "常識のすぐ外側", "予想が全部外れる場所", "信じられない本当の話", "「ありえない」がある場所"], "vacance": ["世界にはまだ信じられない本当のことがある場所", "「当たり前」を疑うと見えてくる景色", "予想を外され続ける知的な快感", "「ありえない」が「本当だった」になる瞬間", "驚きが連鎖する場所"], "daiko": ["予測できないことが世界を動かしてきた場所", "常識の外側に本質がある場所", "驚くことをやめた瞬間に思考が止まる場所", "「ありえない」を追い続けた人間の歴史", "世界の認識が塗り替えられた瞬間の記録"]}, "items": {"hiGaeri": ["⚡ びっくりアンテナ", "🎲 よそくふのうな サイコロ", "🔭 じょうしきの そとを みる ぼうえんきょう"], "ippaku": ["⚡ びっくりアンテナ", "🎲 予測不能なサイコロ", "🔭 常識の外を見る望遠鏡"], "vacance": ["⚡ 鋭いびっくりアンテナ", "🎲 常識を覆すサイコロ", "🔭 予想の外を見る望遠鏡"], "daiko": ["⚡ 世界を揺らすアンテナ", "🎲 歴史を変えた偶然のサイコロ", "🔭 認識の外を見る望遠鏡"]}}, "explorer": {"emoji": "🌿", "name": "探検する人", "desc": {"hiGaeri": ["あそこ、いったことない。いってみたい。", "しらない みちを、とりあえず すすんでみる。", "「ここに なにが あるか」が、きになって しかたない。"], "ippaku": ["地図の端っこが、一番気になる。", "知らない場所に踏み込むとき、少し怖くてわくわくする。", "行ってみないとわからないことが、世界には無限にある。"], "vacance": ["自分の目で確かめないと、本当に知ったことにならない。", "安全な場所からじゃ、見えないものがある。", "踏み込むことで、自分が変わっていく。"], "daiko": ["地図の余白に、引き寄せられる。", "未知であることは、恐怖じゃなく、招待だ。", "探検することは、自分の輪郭を確かめることだ。"]}, "connection": {"hiGaeri": "たんけんする人は、むかしも、いまも、ずっといた。", "ippaku": "「探検」って、地理だけじゃない。科学も、歴史も、文学も、知らない世界への冒険。", "vacance": "探検する衝動は、地理的発見だけでなく、科学・文化・文明のすべての前進力だ。", "daiko": "未知への探求は、人類が世界の果てまで広がり続けてきた根源的な衝動だ。"}, "places": {"hiGaeri": ["ちずに のっていない ばしょ", "だれも いったことが ない みち", "ひみつきちの おく", "「ここに なにが あるか」の こたえ", "かえりみちを わすれそうな ばしょ"], "ippaku": ["地図に載っていない場所", "誰も行ったことがない道", "秘密基地の奥", "「ここに何があるか」の答え", "帰り道を忘れそうな場所"], "vacance": ["自分の目で確かめないと本当に知ったことにならない場所", "安全な場所から見えないものがある場所", "踏み込むたびに自分が変わる場所", "地図の余白が一番面白い場所", "未知と既知の境界線"], "daiko": ["未知であることが恐怖ではなく招待になる場所", "探検することで自分の輪郭が確かめられる場所", "人類が世界の果てまで広がり続けてきた衝動の源", "地図の余白に引き寄せられてきた人たちの記録", "踏み込むことで世界が再定義される場所"]}, "items": {"hiGaeri": ["🗺 てがきの ちず", "🔦 かいちゅうでんとう", "🥾 あるきこんだ くつ"], "ippaku": ["🗺 手書きの地図", "🔦 懐中電灯", "🥾 歩き込んだ靴"], "vacance": ["🗺 余白だらけの地図", "🔦 未知を照らす光", "🥾 踏み込み続ける靴"], "daiko": ["🗺 果てのない地図", "🔦 暗闇を進む光", "🥾 歴史を刻んだ靴"]}}, "wonder": {"emoji": "👀", "name": "ふしぎを見つける人", "desc": {"hiGaeri": ["なんか、へん。なんか、きになる。", "せつめいできないものが、あたまに のこる。", "「なんで？」が、とまらない。"], "ippaku": ["見えないものが、あると思っている。", "説明できないことを、そのまま持っておける。", "謎が解けるより、謎が増える方が、好きだったりする。"], "vacance": ["ふしぎは、怖いものじゃなくて、入口だと思っている。", "「わからない」を、大切にしている。", "不思議に思う力が、世界を広げてきた。"], "daiko": ["説明できないものの中に、本質がある。", "「なぜ」を問い続けることが、人間にしかできないことだと思っている。", "謎は、解くためじゃなく、共に生きるものだ。"]}, "connection": {"hiGaeri": "ふしぎに思うことは、だれかが、むかし本にしてある。", "ippaku": "「ふしぎ」って、神話、怪談、哲学、科学——全部の始まりにある。同じ地図。", "vacance": "不思議への感度は、神話・哲学・科学——人類の知識のすべての出発点にある地図だ。", "daiko": "「なぜ」という問いが、哲学・科学・芸術のすべてを生み出してきた人間固有の力だ。"}, "places": {"hiGaeri": ["せつめいできない ものが すんでいる ばしょ", "よると ひるの さかいめ", "「なんで？」に だれも こたえられない ばしょ", "なぞが なぞを よぶ めいろ", "みえないけど、いる きがする なにか"], "ippaku": ["説明できないものが住んでいる場所", "夜と昼の境目", "「なんで？」に誰も答えられない場所", "謎が謎を呼ぶ迷路", "見えないけど、いる気がする何か"], "vacance": ["ふしぎが怖いものじゃなくて入口になる場所", "「わからない」を大切にしている場所", "不思議に思う力が世界を広げてきた場所", "謎が解けるより謎が増える方が好きな場所", "見えないものがある、という確信"], "daiko": ["説明できないものの中に本質がある場所", "「なぜ」を問い続けることが人間固有の力だと知っている場所", "謎は解くためでなく共に生きるものだと気づく場所", "哲学・科学・芸術のすべてが始まった場所", "不思議への感度が世界を動かしてきた歴史"]}, "items": {"hiGaeri": ["👁 ふしぎを みる め", "❓ こたえのない とい", "🌀 なぞの カケラ"], "ippaku": ["👁 ふしぎを見る目", "❓ 答えのない問い", "🌀 謎のカケラ"], "vacance": ["👁 不思議を大切にする目", "❓ 問い続ける力", "🌀 謎と共に生きるカケラ"], "daiko": ["👁 本質を見通す目", "❓ 人類を動かしてきた問い", "🌀 解かれない謎の核心"]}}};
+
+const bookData = {"builder": {"hiGaeri": [{"title": "ウェズレーの国", "author": "ポール・フライシュマン", "desc": "なつやすみに じぶんだけの ぶんめいを いちから つくりはじめた おとこのこの はなし。さくもつを そだて、ことばを つくり、ふくを つくる。", "hook": "まいくらで ぜんぶ じぶんで そろえていく やつ、これと まったく おなじ かんかく。", "who": "じぶんの せかい・ぜろから つくること・せっけいが すきな ひと"}, {"title": "しごとば", "author": "鈴木のりたけ", "desc": "すしや、びよういん、どうぶつびょういん などの げんばを ちょうこまかく かいた ほん。ぜんぶの ぺーじに はっけんが ある。", "hook": "みてるうちに「こうやって うごくのか」が わかってくる ほん。", "who": "しくみ・しごと・こまかい ところが すきな ひと"}, {"title": "ちいさいおうち", "author": "バージニア・リー・バートン（石井桃子訳）", "desc": "いなかの ちいさな いえが としに のみこまれていく はなし。さいごに なにが のこるかの ものがたり。", "hook": "「かわっていく」ことと「かわらない もの」の はなし。こーるでこっとしょう じゅしょう。", "who": "くらし・へんか・ちいさな せかいの かちが すきな ひと"}], "ippaku": [{"title": "二十一の気球", "author": "ウィリアム・ペン・デュボア", "desc": "島に隠された秘密の社会。食事の仕方も、避難の仕組みも、全部設計されている。", "hook": "島全体が設計図になってる。作る人には刺さりすぎる本。ニューベリー賞受賞。", "who": "設計・発明・隠れた社会が気になる人"}, {"title": "長くつ下のピッピ", "author": "アストリッド・リンドグレーン（大塚勇三訳）", "desc": "自分のルールで生きる最強の少女。常識をひっくり返す痛快さがある。", "hook": "自分の世界を自分で作ってる。ゲームの主人公って、ほぼ全員ピッピみたいな人。", "who": "自由・個性・自分の世界が好きな人"}, {"title": "エーミールと探偵たち", "author": "エーリッヒ・ケストナー（池田香代子訳）", "desc": "少年が泥棒を追いかけて、見知らぬ子たちとチームを作る話。ベルリンの街中を舞台に。", "hook": "子どもたちが勝手に作戦を立てて動く。街全体が舞台の冒険。", "who": "街・仲間・自分たちで解決することが好きな人"}], "vacance": [{"title": "ナルニア国物語 第1巻", "author": "C・S・ルイス（瀬田貞二訳）", "desc": "タンスの奥に別の世界がある。作り込まれた異世界ファンタジーの傑作。", "hook": "世界の作り込みが深い。読んでいるうちに地図を書きたくなる。英語圏の定番。", "who": "異世界・冒険・深い物語が好きな人"}, {"title": "十五少年漂流記", "author": "ジュール・ヴェルヌ（波多野完治訳）", "desc": "無人島に流れ着いた少年たちが、協力して生活を作り上げる物語。", "hook": "何もないところから島の暮らしを設計していく。マイクラのサバイバルそのもの。", "who": "設計・生存・協力が気になる人"}, {"title": "三国志（マンガ版）", "author": "横山光輝", "desc": "中国の戦国時代を舞台にした壮大な物語。国を作り、守り、戦う英雄たちの話。", "hook": "国をゼロから作ろうとする話。スケールが違う「世界を作る」物語。", "who": "歴史・作戦・大きな物語が好きな人"}], "daiko": [{"title": "ハッカーと画家", "author": "ポール・グレアム（川合史朗訳）", "desc": "コードを書くことと、絵を描くことは同じだ、という話。作る人の思想書。", "hook": "なぜ作るのか、何を作るべきかを、ちゃんと考えたことがある人に。", "who": "作ること・デザイン・思想が好きな人"}, {"title": "生物と無生物のあいだ", "author": "福岡伸一", "desc": "生き物と生き物でないものの境界を問う本。読むと「生きてる」の意味が変わる。", "hook": "生き物の定義って何か、ちゃんと考えたことある？日本発、英訳あり。", "who": "生命の謎・哲学・科学の深いところが好きな人"}, {"title": "インビジブル・シティーズ（見えない都市）", "author": "イタロ・カルヴィーノ（米川良夫訳）", "desc": "55の架空の都市の話。地図と記憶と想像で作られた世界の本。", "hook": "自分の頭の中にある街を言葉で作った本。世界を設計する人向け。", "who": "架空の世界・地図・想像力が好きな人"}]}, "strategy": {"hiGaeri": [{"title": "なぞなぞのすきな女の子", "author": "松岡享子", "desc": "なぞなぞを だす おんなのこと、こたえようとする どうぶつたちの はなし。ことばの よみあい。", "hook": "なぞなぞって、あいてが どう かんがえるかを さきに よむ あそび。", "who": "ことば・よみあい・ひっかけが すきな ひと"}, {"title": "まんじゅうこわい（落語絵本）", "author": "川端誠", "desc": "「こわいもの」を さかてに とる らくご。ひとの こころの よみあいが おもしろい。", "hook": "あいての よそうを どう はずすか。らくごと げーむの さくせんは にてる。", "who": "わらい・かけひき・ひとの こころが すきな ひと"}, {"title": "チョコレート戦争", "author": "大石真", "desc": "がっこうの るーるに はんきを ひるがえした しょうねんたちが、さくせんを たてて たたかう はなし。", "hook": "おとな たい こども、そしき たい こじん。その こうずが おもしろい。", "who": "さくせん・そしき・ちいさな かくめいが すきな ひと"}], "ippaku": [{"title": "少年探偵団", "author": "江戸川乱歩", "desc": "少年探偵団が怪人二十面相に挑む。チームで作戦を立てて動く痛快な冒険ミステリ。", "hook": "子どもたちが自分たちで考えて動く。怪人二十面相との読み合いが面白い。", "who": "作戦・チーム・謎解きが好きな人"}, {"title": "霧のむこうのふしぎな町", "author": "柏葉幸子", "desc": "夏休みに迷い込んだ不思議な町で、少女が働きながら成長する話。日本のファンタジー。", "hook": "日常のすぐ隣に、別の世界がある感じ。バチェルダー賞受賞作家の代表作。", "who": "異世界・日本のふしぎ・成長が好きな人"}, {"title": "怪人二十面相", "author": "江戸川乱歩", "desc": "変装・罠・逃走。怪盗と名探偵の頭脳戦。", "hook": "次に何が来るか考えながら読むと、止まらない。日本ミステリの源流。", "who": "作戦・スリル・騙し合いが好きな人"}], "vacance": [{"title": "セオの事件簿", "author": "リック・リオーダン", "desc": "エジプト神話をベースにした冒険ミステリ。謎解きと作戦が詰まっている。", "hook": "パーシー・ジャクソンの作者。神話の知識が作戦になる。", "who": "神話・謎解き・作戦が好きな人"}, {"title": "モモ", "author": "ミヒャエル・エンデ（大島かおり訳）", "desc": "時間を盗む灰色の男たちと戦う少女。「見えない敵」と戦う話。", "hook": "相手の正体がつかめない戦いって、一番考える。世界的名作。", "who": "深い物語・哲学・不思議な世界が好きな人"}, {"title": "孫子（現代語訳）", "author": "孫武（各種訳）", "desc": "2500年前に書かれた戦略の本。ゲームの作戦から経営まで、今も使われている。", "hook": "「戦わずして勝つ」って考え方、フォトナに応用できるかも。", "who": "戦略・思想・本物の作戦が気になる人"}], "daiko": [{"title": "三国志（マンガ版）", "author": "横山光輝", "desc": "中国の戦国時代を舞台にした壮大な頭脳戦の物語。", "hook": "フォトナの作戦とは規模が違うけど、考え方は同じ地図。アジア全域の共通文脈。", "who": "歴史・大きな作戦・リーダーが好きな人"}, {"title": "告白", "author": "湊かなえ", "desc": "娘を失った教師が語り始める。複数の視点が交差し、真実が少しずつ変わっていく。", "hook": "読む人によって「誰が正しいか」が変わる本。人の心を読む力が試される。", "who": "多視点・心理戦・読み合いが好きな人"}, {"title": "アルスラーン戦記", "author": "田中芳樹", "desc": "中東神話・歴史をベースにした壮大な戦略ファンタジー。", "hook": "原神の世界観が好きな人に刺さる。日本発の世界的ファンタジー。", "who": "戦略・異世界・壮大な物語が好きな人"}]}, "world": {"hiGaeri": [{"title": "せかいのひとびと", "author": "ピーター・スピア", "desc": "せかいじゅうの ひとの かお・たべもの・いえ・ふくが いっさつに。みてるだけで たびした きぶんに なる。", "hook": "げんしんで くにごとに ふんいきが ちがうの、これで ほんものの ちがいを みると さらに おもしろくなる。こーるでこっとしょう じゅしょう。", "who": "がいこく・ぶんかの ちがい・くらべることが すきな ひと"}, {"title": "ぼくはアフリカにすむキリンといいます", "author": "岩佐めぐみ", "desc": "あふりかの きりんと にほんの ぺんぎんが てがみを とおして ゆうじょうを そだてる。", "hook": "にせんじゅうはちねん どいつ じどうぶんがくしょう じゅしょう。しらない ばしょへの そうぞうりょくが ひろがる ほん。", "who": "いぶんか・ゆうじょう・てがみが すきな ひと"}, {"title": "ミリー・モリー・マンデー", "author": "ジョイス・L・ブリスリー", "desc": "ちいさな むらの おんなのこの にちじょう。せかいは どこにでも ある、と きづける ほん。", "hook": "どの はなしも みじかいから よみやすい。でも ぜんぶ、じわっとくる。", "who": "にちじょう・ちず・ちいさな せかいが すきな ひと"}], "ippaku": [{"title": "魔女の宅急便", "author": "角野栄子", "desc": "13歳の魔女が一人で新しい街に飛んでいく話。世界20か国以上で翻訳。", "hook": "ジブリで世界的に知られている。知らない街で自分の仕事を見つける物語。", "who": "旅・自立・新しい世界が好きな人"}, {"title": "オズの魔法使い（福音館版・デンスロウ挿絵）", "author": "ボーム（渡辺茂男訳）", "desc": "不思議な国を旅する少女の物語。124枚のオリジナル挿絵入り完訳版。", "hook": "初版本のイラストそのままの版。ディズニーで世界的に有名。", "who": "異世界・旅・冒険が好きな人"}, {"title": "西遊記（子ども版）", "author": "斉藤洋ほか", "desc": "東アジア最大の冒険物語。神話・妖怪・旅・修業が詰まっている。", "hook": "ゲームのキャラのモデルになってる人物が、ここに入ってる。アジア全域の共通文脈。", "who": "神話・旅・バトル・キャラが好きな人"}], "vacance": [{"title": "パーシー・ジャクソンとオリンポスの神々", "author": "リック・リオーダン（金原瑞人訳）", "desc": "ギリシャ神話の神々が現代のニューヨークにいる世界。少年が自分の出自を知る冒険。", "hook": "ギリシャ神話の知識が冒険の武器になる。映画・ドラマ化もされた世界的ベストセラー。", "who": "神話・冒険・自分のルーツが気になる人"}, {"title": "ライラの冒険 第1巻", "author": "フィリップ・プルマン（大久保寛訳）", "desc": "嘘を見抜く羅針盤を持つ少女が、北の果てへ旅する話。カーネギー賞受賞。", "hook": "読んでる間ずっと、地図で今どこにいるか確かめたくなる本。世界的ベストセラー。", "who": "異世界・地図・自分で判断して進む話が好きな人"}, {"title": "カラフル", "author": "森絵都", "desc": "死んだはずの魂が、別の体で生き返りやり直す話。本屋大賞受賞。", "hook": "異なる視点から世界を見るって、旅と同じ感覚がある。アジアでも読まれる日本文学。", "who": "視点が変わる話・成長・日常の謎が好きな人"}], "daiko": [{"title": "指輪物語", "author": "J・R・R・トールキン（瀬田貞二訳）", "desc": "世界中のファンタジーの原点。地図が美しく、旅の詳細が圧倒的。", "hook": "地図を最初に見るだけで、もう旅が始まっている。現代ファンタジー文学の源泉。", "who": "壮大な世界・地図・旅・仲間が好きな人"}, {"title": "銃・病原菌・鉄", "author": "ジャレド・ダイアモンド（倉骨彰訳）", "desc": "なぜ世界は今のような形になったのかを、地理と歴史で解説した本。", "hook": "世界地図を見ながら読むと、地形が歴史を作った意味がわかる。", "who": "地理・歴史・なぜ世界はこうなったか気になる人"}, {"title": "サピエンス全史（上）", "author": "ユヴァル・ノア・ハラリ（柴田裕之訳）", "desc": "人類がどうやって世界中に広がり、文明を作ったかの話。世界3000万部超。", "hook": "世界中の子どもが読む本と話が通じるようになる。現代の必読書。", "who": "人類・歴史・世界のスケールが好きな人"}]}, "creature": {"hiGaeri": [{"title": "ぬまがさワタリのゆかいないきもの超図鑑", "author": "ぬまがさワタリ", "desc": "ゆるかわいい えで、へんな いきものの へんな せいたいを しょうかい。でも ちゃんと ほんものの はなし。", "hook": "ぽけもんの もでるに なった ほんものの いきものが、こういう ほんに いる。", "who": "へんな いきもの・ずかん・ゆるいのに ほんかくはが すきな ひと"}, {"title": "どうぶつえんのどうぶつあんない", "author": "木村しゅうじ（絵）／小森厚（解説）", "desc": "どうぶつえんの どうぶつたちを、えと かいせつで ていねいに しょうかいした かがくえほん。みためだけでなく、せいたいや とくちょうが わかる。", "hook": "どうぶつえんに いく まえに よむと、みえかたが ぜんぶ かわる。", "who": "どうぶつ・ずかん・かんさつが すきな ひと"}, {"title": "ファーブル昆虫記（子ども版）", "author": "ファーブル（奥本大三郎訳）", "desc": "むしを いっしょうかけて かんさつした かがくしゃの きろく。よむと むしへの みかたが かわる。", "hook": "けんきゅうしゃが こうふんしながら かいてるから、よんでると こうふんが うつってくる。", "who": "むし・かんさつ・なぜか しらないけど すきな ひと"}], "ippaku": [{"title": "ドリトル先生アフリカゆき", "author": "H・ロフティング（井伏鱒二訳）", "desc": "動物の言葉がわかる医者がアフリカへ旅する話。シリーズ第1作。", "hook": "もし動物の言葉がわかったら、って考えるだけで面白い。英語圏の定番。", "who": "動物・冒険・ユーモアが好きな人"}, {"title": "カラスの教科書", "author": "松原始", "desc": "カラスだけを研究し続けた研究者が書いた本。カラスへの見方が全部変わる。", "hook": "身近すぎて見てなかった生き物を、ちゃんと見た人の話。", "who": "身近な生き物・観察・熱狂が好きな人"}, {"title": "シートン動物記（子ども版）", "author": "シートン", "desc": "動物の視点から書かれた物語集。動物の気持ちが伝わってくる。", "hook": "動物が主人公だから、気持ちが入ってくる。読んだあと外の動物が気になる。", "who": "動物・感情・物語が好きな人"}], "vacance": [{"title": "ソロモンの指環", "author": "コンラート・ローレンツ（日高敏隆訳）", "desc": "動物行動学の父が、自分の家の動物たちと暮らした記録。ユーモアがある。", "hook": "動物の行動に「そういう理由があったのか」が連続する本。ノーベル賞受賞者の著作。", "who": "動物の行動・観察・科学者の目線が好きな人"}, {"title": "生物と無生物のあいだ", "author": "福岡伸一", "desc": "生き物と生き物でないものの境界を問う本。読むと「生きてる」の意味が変わる。", "hook": "生き物の定義って何か、ちゃんと考えたことある？日本発、英訳あり。", "who": "生命の謎・哲学・科学の深いところが好きな人"}, {"title": "うなぎ　謎の生涯", "author": "パトリク・スヴェンソン（三角和代訳）", "desc": "うなぎがどこで生まれるか、今も誰も知らない。その謎を追いかけた本。", "hook": "毎日食べてるのに、誰も謎を解けてない生き物がいる。スウェーデン発の傑作。", "who": "謎・生き物・解けない問いが好きな人"}], "daiko": [{"title": "オクトパスの神秘", "author": "シー・モンゴメリー（小坂恵理訳）", "desc": "タコの知性と意識を研究した本。タコは色盲なのに色で通信していることがわかった。", "hook": "タコの目の見え方が人間と全然違う。それを解読していく話。", "who": "動物の意識・進化・謎の解き方が好きな人"}, {"title": "ドーキンスの進化論", "author": "リチャード・ドーキンス（日高敏隆他訳）", "desc": "「利己的な遺伝子」という考え方。なぜ生き物はそう行動するかを遺伝子で説明。", "hook": "ポケモンの進化は「強くなる」けど、本物の進化は「生き残るため」という話。", "who": "進化・行動の理由・科学の大きな見方が好きな人"}, {"title": "種の起源（入門版）", "author": "ダーウィン", "desc": "生き物がどうやって今の形になったか。進化の謎を解説した本。", "hook": "ダーウィンは生き物を見続けることで、世界の見方を変えた。科学史上最重要の一冊。", "who": "進化・科学・なぜを知りたい人"}]}, "mechanic": {"hiGaeri": [{"title": "しごとば", "author": "鈴木のりたけ", "desc": "すしや、びよういん、どうぶつびょういん などの げんばを ちょうこまかく かいた ほん。ぜんぶの ぺーじに はっけんが ある。", "hook": "みてると「あ、こうやって うごくのか」って わかってくる ほん。", "who": "しくみ・しごと・こまかい ところが すきな ひと"}, {"title": "くうきはどこに", "author": "藤城清治", "desc": "くうきという みえない ものを、えと じっけんで みせてくれる かがくえほん。", "hook": "みえない ものが「ある」って どうやって しょうめいするか。その かんかくが しくみの いりぐち。", "who": "しくみ・じっけん・みえない ものが きになる ひと"}, {"title": "はたらきもののじょせつしゃ けいてぃー", "author": "バージニア・リー・バートン（石井桃子訳）", "desc": "おおゆきの ひに かつやくする じょせつしゃの はなし。こまかく かきこまれた いらすとが みごたえ ばつぐん。", "hook": "「ちいさいおうち」と おなじ さくしゃ。きかいが しごとを する ばめんが かっこいい。", "who": "はたらく くるま・きかい・ちからづよい ものが すきな ひと"}], "ippaku": [{"title": "ゼロからトースターを作ってみた結果", "author": "トーマス・トウェイツ（村井理子訳）", "desc": "何もないところからトースターを自作しようとした実録。鉱山から始まる。", "hook": "やってみたら想像の100倍難しかった。その正直な記録。TED Talksでも紹介。", "who": "しくみ・作られ方・失敗しながら学ぶことが好きな人"}, {"title": "ロボット・イン・ザ・ガーデン", "author": "デボラ・インストール（竹書房）", "desc": "ポンコツロボットのタングと一緒に旅に出る男の物語。しくみと感情が交差する。", "hook": "ロボットがなぜ動くか、どう考えるか。しくみへの問いが自然に出てくる本。", "who": "ロボット・しくみ・感情が好きな人"}, {"title": "エジソン（伝記）", "author": "各種", "desc": "世界で最も有名な発明家の生涯。失敗を重ねながら発明し続けた話。", "hook": "「天才は1%のひらめきと99%の努力」の人。しくみへの執着がすごい。", "who": "発明・努力・あきらめない人が好きな人"}], "vacance": [{"title": "ご冗談でしょう、ファインマンさん", "author": "リチャード・ファインマン（大貫昌子訳）", "desc": "ノーベル物理学賞の科学者の、ユーモアある自伝。ロック解錠が趣味。", "hook": "天才が「なぜ」で遊び続けた話。しくみへの好奇心が伝染する。世界中の理系人間の必読書。", "who": "科学・好奇心・しくみを楽しむことが好きな人"}, {"title": "海底二万里", "author": "ジュール・ヴェルヌ（村松潔訳）", "desc": "潜水艦の旅をしながら、海の謎を解き明かす。機械と冒険の傑作。", "hook": "書かれた当時は潜水艦がなかった。作者は想像だけで設計した。フランスSFの古典。", "who": "機械・海・冒険・SFが好きな人"}, {"title": "渋滞学", "author": "西成活裕", "desc": "渋滞はなぜ起きるか、どうすれば解決するか。日常の「詰まり」を数学で解く。", "hook": "渋滞って、人でも車でも、同じしくみで起きてる。", "who": "数学・パターン・身の回りの謎のしくみが好きな人"}], "daiko": [{"title": "ハッカーと画家", "author": "ポール・グレアム（川合史朗訳）", "desc": "コードを書くことと、絵を描くことは同じだ、という話。作る人の思想書。", "hook": "シリコンバレーの思想書。世界のエンジニア・デザイナーの必読書。", "who": "作ること・デザイン・思想が好きな人"}, {"title": "ブラックホールと時空の歪み", "author": "キップ・ソーン（林一訳）", "desc": "重力波を発見した物理学者が書いた、宇宙のしくみの本。", "hook": "光よりも速いものはないのに、宇宙は膨張している。そういう謎。ノーベル賞受賞者の著作。", "who": "宇宙・物理・最先端のしくみが好きな人"}, {"title": "生物と無生物のあいだ", "author": "福岡伸一", "desc": "生き物と生き物でないものの境界を問う本。読むと「生きてる」の意味が変わる。", "hook": "しくみの究極の問い——「生きているとはどういうことか」。日本発、英訳あり。", "who": "生命の謎・哲学・科学の深いところが好きな人"}]}, "life": {"hiGaeri": [{"title": "くまのこウーフ", "author": "神沢利子", "desc": "くまのこが にちじょうの ちいさなことを いっしょうけんめい かんがえる はなし。「ぼくって ほんとうに いるの？」とか。", "hook": "ちいさい いきものが、おおきなことを しずかに かんがえてる。そういう かんじが すきな ひとに。", "who": "にちじょう・ちいさな とい・かわいい せかいが すきな ひと"}, {"title": "ちいさいおうち", "author": "バージニア・リー・バートン（石井桃子訳）", "desc": "いなかの ちいさな いえが としに のみこまれていく はなし。さいごに なにが のこるかの ものがたり。", "hook": "「かわっていく」ことと「かわらない もの」の はなし。こーるでこっとしょう じゅしょう。", "who": "くらし・へんか・ちいさな せかいの かちが すきな ひと"}, {"title": "くもとり山のイノシシびょういん", "author": "かこさとし", "desc": "くもとりやまの ちいさな びょういんに すむ、ちょっと かわった いのししせんせいの ななつの おはなし。", "hook": "かこさとしさんの よみもの。やまの ちいさな こみゅにてぃの あたたかさが ある。", "who": "にちじょう・こみゅにてぃ・あたたかい はなしが すきな ひと"}], "ippaku": [{"title": "やかまし村の子どもたち", "author": "アストリッド・リンドグレーン（大塚勇三訳）", "desc": "スウェーデンの小さな村で、子どもたちが普通の毎日を生きる話。", "hook": "特別なことは何も起きない。それが全部面白い。北欧の日常文学の定番。", "who": "日常・仲間・季節の変化が好きな人"}, {"title": "エーミールと探偵たち", "author": "エーリッヒ・ケストナー（池田香代子訳）", "desc": "少年が泥棒を追いかけて、見知らぬ子たちとチームを作る話。", "hook": "ベルリンの街中で子どもたちが勝手に捜査を始める。ドイツ児童文学の古典。", "who": "街・仲間・自分たちで解決することが好きな人"}, {"title": "大きな森の小さな家", "author": "ローラ・インガルス・ワイルダー（恩地三保子訳）", "desc": "19世紀アメリカの森で暮らす家族の話。暮らしを作る強さがある。", "hook": "自分たちで食べ物を作り、家を建てる。それが当たり前だった時代の話。米国の国民的シリーズ。", "who": "自然・家族・生活・歴史が好きな人"}], "vacance": [{"title": "赤毛のアン", "author": "L・M・モンゴメリ（村岡花子訳）", "desc": "想像力豊かな少女が、自分らしく生きる物語。感情の細かさが美しい。", "hook": "アンの気持ちの動き方が、すごく細かくて、読んでいると自分のことみたいになる。カナダ国民的文学。", "who": "感情・日常・文章・成長が好きな人"}, {"title": "モモ", "author": "ミヒャエル・エンデ（大島かおり訳）", "desc": "時間を盗む男たちと戦う少女。「本当のくらし」を問う物語。", "hook": "「ゆっくりすること」が武器になる話。いそがしい世界への問い。ドイツ児童文学の最高峰。", "who": "深い物語・哲学・日常の大切さが好きな人"}, {"title": "かもめのジョナサン", "author": "リチャード・バック（五木寛之訳）", "desc": "群れと違うことがしたいカモメの話。速く飛ぶことだけを追い続ける。", "hook": "みんなと同じにしなくていい、という話を、鳥でやった本。世界的ロングセラー。", "who": "自分のペース・好きを極める・静かな強さが好きな人"}], "daiko": [{"title": "方丈記（現代語訳）", "author": "鴨長明（蜂飼耳訳）", "desc": "800年前の人が、一人で山の中に小屋を建てて書いた随筆。", "hook": "800年前の人が書いたのに、なぜか今の時代を批判してる気がする文章。日本古典の最高峰。", "who": "日本・歴史・価値観・静けさが好きな人"}, {"title": "ウォールデン（森の生活）", "author": "ソロー（佐渡谷重信訳）", "desc": "森の中に小屋を建てて2年間暮らした記録。何もいらない生き方の話。", "hook": "スマホもない時代に、意図的に「シンプルに生きる」を選んだ人の話。米国の思想的古典。", "who": "自然・哲学・生き方・シンプルさが好きな人"}, {"title": "徒然草（現代語訳）", "author": "吉田兼好（各種訳）", "desc": "700年前の日本人が、ひとりで書いた暮らしと思想のエッセイ。小さなことへの眼差しが鋭い。", "hook": "「何もしないでいることの豊かさ」を、中世の日本人が書いていた。", "who": "日本・くらし・静かな思想が好きな人"}]}, "surprise": {"hiGaeri": [{"title": "ぼくのニセモノをつくるには", "author": "ヨシタケシンスケ", "desc": "にせものを つくるために「じぶんって なに？」を ぶんせきしはじめる おとこのこの はなし。", "hook": "じぶんを せつめいしようとすると、むずかしすぎることに きづく ほん。かいがい ほんやく たすう。", "who": "じぶん・あいでんてぃてぃ・かんがえることが すきな ひと"}, {"title": "おしいれのぼうけん", "author": "古田足日・田畑精一", "desc": "おしいれに とじこめられた ふたりの こどもが、くらやみの なかで ぼうけんする はなし。こわくて、でも とまらない。", "hook": "こわいのに よみたくなる。びっくりの いりぐちに ぴったりの ほん。", "who": "びっくり・こわい はなし・ぼうけんが すきな ひと"}, {"title": "せかいのおわり", "author": "ジョン・エイジー（青山南訳）", "desc": "「せかいの はて」に いこうとする おとこの はなし。はてに なにが あるかは さいごまで なぞ。", "hook": "おちを いえない ほん。よんでほしい。べいこくの にんき えほんさっかの さくひん。", "who": "びっくりする おち・よそうがい・たびが すきな ひと"}], "ippaku": [{"title": "星新一ショートショート", "author": "星新一", "desc": "予想を裏切るラスト数行が面白い短編集。1話3分、全部オチが読めない。", "hook": "オチを先に予想して読む。全部外れる。その感覚がクセになる。日本SF文学の父。", "who": "SF・オチ・短くて濃い話が好きな人"}, {"title": "穴（ホール）", "author": "ルイス・サッカー（幸田敦子訳）", "desc": "理不尽な場所に送られた少年の話。「なぜこうなってるのか」がじわじわわかる構造。", "hook": "読み終わったとき、全部がつながる。ニューベリー賞受賞作。", "who": "謎解き・意外な展開・伏線が好きな人"}, {"title": "鏡の中の迷宮", "author": "ジョーン・エイキン", "desc": "英国の奇妙な短編集。予想を裏切る展開が連続する。", "hook": "怖くて、面白くて、ちょっと不思議。英国ミステリの伝統が入ってる。", "who": "不思議・怖い話・予想外が好きな人"}], "vacance": [{"title": "宇宙への秘密の鍵", "author": "ルーシー＆スティーヴン・ホーキング（さくまゆみこ訳）", "desc": "ホーキング博士親子が書いた宇宙冒険小説。科学知識が自然に身につく。", "hook": "宇宙の科学知識が冒険の中に入ってる。ホーキング博士という名前は世界共通。", "who": "宇宙・SF・科学と冒険が好きな人"}, {"title": "われわれはなぜ死ぬのか", "author": "小林武彦", "desc": "細胞から見た「死」の意味。なぜ生き物は死ぬように設計されているのかの話。", "hook": "死ぬことが、生き続けるために必要という逆説。", "who": "生物・逆説・当たり前を疑うことが好きな人"}, {"title": "博士の愛した数式", "author": "小川洋子", "desc": "記憶が80分しか続かない数学者の話。数字の美しさに気づく物語。", "hook": "数字が、こんなに美しいものだったとは、って思う本。読売文学賞受賞。", "who": "数・パターン・静かな感動が好きな人"}], "daiko": [{"title": "ブラック・スワン（上）", "author": "ナシーム・タレブ（望月衛訳）", "desc": "「起きないはずのことが起きる」という考え方についての本。予測できないことが世界を変える。", "hook": "びっくりすることに、パターンがある。それを知った後、驚き方が変わる。世界的ベストセラー。", "who": "確率・予想外・世界の見方が変わる本が好きな人"}, {"title": "あなたの脳のしくみ", "author": "デイヴィッド・イーグルマン（大田直子訳）", "desc": "意識・知覚・記憶が、実は脳が作り出した「幻覚」だという話。", "hook": "今見えてるものが、本物とは限らない。その話が、ちゃんとした科学。神経科学の世界的権威の著作。", "who": "脳・錯覚・現実の不確かさが好きな人"}, {"title": "エレガントな宇宙", "author": "ブライアン・グリーン（林一・林大訳）", "desc": "宇宙が11次元だという話。現実は、私たちが見えている部分だけじゃないかもしれない。", "hook": "見えない世界が、見えてる世界より大きいかもしれない。超弦理論の世界的入門書。", "who": "宇宙・次元・常識を超えた話が好きな人"}]}, "explorer": {"hiGaeri": [{"title": "エルマーのぼうけん", "author": "ルース・スタイルス・ガネット（渡辺茂男訳）", "desc": "ちずと どうぐを もって、しまへ！けいかくと はっけんが つまった ぼうけんの はじまり。", "hook": "かばんの なかみを かんがえる ばめんが いちばん おもしろい。どうぐえらびって、だいじ。べいこくの ていばん じどうぶんがく。", "who": "けいかく・ちず・わくわくが すきな ひと"}, {"title": "ロビンソン・クルーソー（子ども版）", "author": "ダニエル・デフォー", "desc": "むじんとうで ひとり いきのびる おとこの はなし。むじんとう さばいばるの がんそ。", "hook": "なにもない ばしょで ぜろから はじめる。すべての むじんとう さばいばるの げんてん。せかいぶんがくの こてん。", "who": "さばいばる・ぜろから はじめる・くふうが すきな ひと"}, {"title": "ジャングル・ブック（子ども版）", "author": "キプリング", "desc": "じゃんぐるで そだつ しょうねん もーぐりの はなし。どうぶつたちと いきる ぼうけん。", "hook": "でぃずにーで ゆうめい。でも げんさくの ほうが もっと ふかい。のーべるしょう さっかの さくひん。", "who": "じゃんぐる・どうぶつ・ぼうけんが すきな ひと"}], "ippaku": [{"title": "十五少年漂流記", "author": "ジュール・ヴェルヌ（波多野完治訳）", "desc": "無人島で生き延びる少年たちの物語。知恵と協力と探検が詰まっている。", "hook": "どの島か、頭の中で地図を作りながら読める。フランス冒険文学の古典。", "who": "サバイバル・協力・生きる力が好きな人"}, {"title": "ライラの冒険 第1巻", "author": "フィリップ・プルマン（大久保寛訳）", "desc": "嘘を見抜く羅針盤を持つ少女が、北の果てへ旅する話。カーネギー賞受賞。", "hook": "読んでる間ずっと、地図で今どこにいるか確かめたくなる本。", "who": "異世界・地図・自分で判断して進む話が好きな人"}, {"title": "チョコレートアンダーグラウンド", "author": "アレックス・シアラー（金原瑞人訳）", "desc": "チョコレートが禁止された国で、地下組織を作って密輸する子どもたちの話。", "hook": "禁止されたものを手に入れるために、地下ルートを作る。探検の本質がここにある。", "who": "地下・秘密・仲間と作戦を立てることが好きな人"}], "vacance": [{"title": "ゲド戦記 第1巻", "author": "アーシュラ・K・ル＝グウィン（清水真砂子訳）", "desc": "魔法の島々を旅しながら、自分の影を追う物語。世界ファンタジー文学の最高峰の一つ。", "hook": "旅しながら、自分が変わっていく話。ル＝グウィンは米国最重要作家の一人。", "who": "旅・深い世界観・成長が好きな人"}, {"title": "ガリヴァー旅行記", "author": "ジョナサン・スウィフト（中野好夫訳）", "desc": "小人の国、巨人の国、馬が支配する国。行く先々で常識がひっくり返る旅。", "hook": "旅って、知らない世界を見ることじゃなくて、自分の常識を壊すことかもしれない。英国文学の古典。", "who": "風刺・異世界・常識を疑う旅が好きな人"}, {"title": "アンダーグラウンド", "author": "村上春樹", "desc": "地下鉄サリン事件の被害者へのインタビュー集。東京の地下に何が起きたかの記録。", "hook": "「地下」って、物理的な意味でも、社会的な意味でも、いつも秘密がある。村上春樹は世界的作家。", "who": "地下・現実・記録・社会が好きな人"}], "daiko": [{"title": "極夜行", "author": "角幡唯介", "desc": "太陽が出ない北極の冬を、犬ぞりと星だけを頼りに旅した記録。", "hook": "地図もGPSも使わない旅。自分の感覚だけで進む。開高健ノンフィクション賞受賞。", "who": "極地・感覚・ナビなしで動くことが好きな人"}, {"title": "深夜特急 第1便", "author": "沢木耕太郎", "desc": "バックパック一つでアジアを旅した記録。日本バックパッカー文学の原点。", "hook": "若者の旅の必読書として何世代にも読まれてきた。", "who": "旅・アジア・自分の足で動くことが好きな人"}, {"title": "指輪物語", "author": "J・R・R・トールキン（瀬田貞二訳）", "desc": "世界中のファンタジーの源泉。旅の記録が圧倒的に詳しい。", "hook": "地図を最初に見るだけで、もう旅が始まっている。現代ファンタジー文学の原点。", "who": "壮大な旅・地図・仲間が好きな人"}]}, "wonder": {"hiGaeri": [{"title": "ねこはるすばん", "author": "町田尚子", "desc": "かいぬしが いない あいだ、ねこが なにを しているかを かいた えほん。ねこめせんの なぞの じかん。", "hook": "いない あいだ、ほんとうは なに してるんだろう。その「しりたい」かんが とまらない。", "who": "ふしぎ・してん・しらない せかいが きになる ひと"}, {"title": "やっぱりおおかみ", "author": "佐々木マキ", "desc": "「なかまが ほしい」と おもっている おおかみが、いろんな どうぶつに あいにいく はなし。でも さいごは ひとり。", "hook": "「ふしぎ」の いりぐち。よみおわった あとに、なんとも いえない きもちが のこる ほん。", "who": "ひとり・ふしぎな かんかく・しずかな といが すきな ひと"}, {"title": "かいじゅうたちのいるところ", "author": "モーリス・センダック（神宮輝夫訳）", "desc": "おこった しょうねんが ゆめの せかいに まよいこむ はなし。こーるでこっとしょう じゅしょう。", "hook": "いかりが ぼうけんに なる。こどもの かんじょうを そのまま かいた せかいてき めいさく。", "who": "ゆめ・そうぞう・かんじょうの せかいが すきな ひと"}], "ippaku": [{"title": "不思議の国のアリス（岩波少年文庫版）", "author": "ルイス・キャロル（矢川澄子訳）", "desc": "論理的なのに全部おかしい世界の話。意味があるようで、ない。", "hook": "ルールがあるのに誰も守らない世界、って一番理解できない謎。英語圏最重要児童文学の一つ。", "who": "論理・逆説・おかしな世界のルールが好きな人"}, {"title": "霧のむこうのふしぎな町", "author": "柏葉幸子", "desc": "夏休みに迷い込んだ不思議な町で、少女が働きながら成長する話。日本のファンタジー。", "hook": "日常のすぐ隣に、別の世界がある感じ。バチェルダー賞受賞作家の代表作。", "who": "異世界・日本のふしぎ・成長が好きな人"}, {"title": "博士の愛した数式", "author": "小川洋子", "desc": "記憶が80分しか続かない数学者の話。数字の美しさに気づく物語。", "hook": "数字が、こんなに美しいものだったとは、って思う本。読売文学賞受賞。", "who": "数・パターン・静かな不思議が好きな人"}], "vacance": [{"title": "ギリシャ神話", "author": "各種", "desc": "神々の物語が詰まったギリシャ神話。今のゲームやアニメにも影響を与えている。", "hook": "ゲームのキャラや技の名前の元ネタが、ここにある。西洋文化の根幹。", "who": "神話・キャラ・世界の起源が好きな人"}, {"title": "古事記（現代語訳）", "author": "各種", "desc": "日本の神話・歴史の始まり。知れば知るほど深い物語の宝庫。", "hook": "日本のことなのに、知らないことだらけ。自分の足元の謎。", "who": "日本・神話・起源・歴史が好きな人"}, {"title": "ナルニア国物語 第1巻", "author": "C・S・ルイス（瀬田貞二訳）", "desc": "タンスの奥に別の世界がある。日常の中に異世界への入口がある話。", "hook": "「ふしぎ」の入口として最強の本。英語圏で最も読まれた児童文学の一つ。", "who": "異世界・ふしぎ・日常の裏側が好きな人"}], "daiko": [{"title": "火の鳥", "author": "手塚治虫", "desc": "命・時間・宇宙をテーマにしたマンガ。謎が謎を呼ぶ壮大な物語。", "hook": "読んでいると「これが正解なのか？」ってずっと考えてる。日本マンガの最高峰。", "who": "深いテーマ・謎・時間・生命が好きな人"}, {"title": "エレガントな宇宙", "author": "ブライアン・グリーン（林一・林大訳）", "desc": "宇宙が11次元だという話。現実は、私たちが見えている部分だけじゃないかもしれない。", "hook": "見えない世界が、見えてる世界より大きいかもしれない。", "who": "宇宙・次元・常識を超えた話が好きな人"}, {"title": "百年の孤独", "author": "ガルシア＝マルケス（鼓直訳）", "desc": "百年にわたる一族の物語。現実と幻想の境目が溶けていく。ノーベル賞受賞。", "hook": "マジックリアリズムの最高傑作。世界文学の頂点の一つ。", "who": "幻想・不思議・世界文学の深みが好きな人"}]}};
+
+
+// ─── ひらがな変換関数 ───
+function toHiragana(text) {
+  if (!text) return text;
+  return text
+    .replace(/好きなんだね/g, 'すきなんだね')
+    .replace(/好き/g, 'すき')
+    .replace(/探検/g, 'たんけん')
+    .replace(/気になる/g, 'きになる')
+    .replace(/面白い/g, 'おもしろい')
+    .replace(/面白/g, 'おもしろ')
+    .replace(/考える/g, 'かんがえる')
+    .replace(/感じ/g, 'かんじ')
+    .replace(/設計/g, 'せっけい')
+    .replace(/建築/g, 'けんちく')
+    .replace(/発明/g, 'はつめい')
+    .replace(/発見/g, 'はっけん')
+    .replace(/作戦/g, 'さくせん')
+    .replace(/勝負/g, 'しょうぶ')
+    .replace(/記録/g, 'きろく')
+    .replace(/分類/g, 'ぶんるい')
+    .replace(/観察/g, 'かんさつ')
+    .replace(/進化/g, 'しんか')
+    .replace(/実験/g, 'じっけん')
+    .replace(/道具/g, 'どうぐ')
+    .replace(/世界/g, 'せかい')
+    .replace(/神話/g, 'しんわ')
+    .replace(/文化/g, 'ぶんか')
+    .replace(/感覚/g, 'かんかく')
+    .replace(/楽しい/g, 'たのしい')
+    .replace(/違う/g, 'ちがう')
+    .replace(/分かる/g, 'わかる')
+    .replace(/同じ/g, 'おなじ')
+    .replace(/全部/g, 'ぜんぶ')
+    .replace(/一番/g, 'いちばん')
+    .replace(/本当/g, 'ほんとう')
+    .replace(/言葉/g, 'ことば')
+    .replace(/作る/g, 'つくる')
+    .replace(/見る/g, 'みる')
+    .replace(/知る/g, 'しる')
+    .replace(/知って/g, 'しって')
+    .replace(/覚える/g, 'おぼえる')
+    .replace(/決める/g, 'きめる')
+    .replace(/選ぶ/g, 'えらぶ')
+    .replace(/試す/g, 'ためす')
+    .replace(/探す/g, 'さがす')
+    .replace(/調べる/g, 'しらべる')
+    .replace(/研究/g, 'けんきゅう')
+    .replace(/練習/g, 'れんしゅう')
+    .replace(/電気/g, 'でんき')
+    .replace(/機械/g, 'きかい')
+    .replace(/場所/g, 'ばしょ')
+    .replace(/速い/g, 'はやい')
+    .replace(/強い/g, 'つよい')
+    .replace(/大きい/g, 'おおきい')
+    .replace(/小さい/g, 'ちいさい')
+    .replace(/難しい/g, 'むずかしい')
+    .replace(/正しい/g, 'ただしい')
+    .replace(/違い/g, 'ちがい')
+    .replace(/理由/g, 'りゆう')
+    .replace(/意味/g, 'いみ')
+    .replace(/形/g, 'かたち')
+    .replace(/色/g, 'いろ')
+    .replace(/音/g, 'おと')
+    .replace(/声/g, 'こえ')
+    .replace(/光/g, 'ひかり')
+    .replace(/海/g, 'うみ')
+    .replace(/山/g, 'やま')
+    .replace(/川/g, 'かわ')
+    .replace(/森/g, 'もり')
+    .replace(/虫/g, 'むし')
+    .replace(/魚/g, 'さかな')
+    .replace(/鳥/g, 'とり')
+    .replace(/木/g, 'き')
+    .replace(/花/g, 'はな')
+    .replace(/草/g, 'くさ')
+    .replace(/土/g, 'つち')
+    .replace(/石/g, 'いし')
+    .replace(/火/g, 'ひ')
+    .replace(/風/g, 'かぜ')
+    .replace(/雪/g, 'ゆき')
+    .replace(/雨/g, 'あめ')
+    .replace(/夜/g, 'よる')
+    .replace(/昼/g, 'ひる')
+    .replace(/朝/g, 'あさ')
+    .replace(/春/g, 'はる')
+    .replace(/夏/g, 'なつ')
+    .replace(/秋/g, 'あき')
+    .replace(/冬/g, 'ふゆ')
+    .replace(/仲間/g, 'なかま')
+    .replace(/友だち/g, 'ともだち')
+    .replace(/家族/g, 'かぞく')
+    .replace(/動物/g, 'どうぶつ')
+    .replace(/生き物/g, 'いきもの')
+    .replace(/自分/g, 'じぶん')
+    .replace(/読む/g, 'よむ')
+    .replace(/聞く/g, 'きく')
+    .replace(/行く/g, 'いく')
+    .replace(/動く/g, 'うごく')
+    .replace(/変わる/g, 'かわる')
+    .replace(/深い/g, 'ふかい')
+    .replace(/長い/g, 'ながい')
+    .replace(/短い/g, 'みじかい')
+    .replace(/気持ちいい/g, 'きもちいい')
+    .replace(/気持ち/g, 'きもち')
+    .replace(/図鑑/g, 'ずかん')
+    .replace(/物語/g, 'ものがたり')
+    .replace(/冒険/g, 'ぼうけん')
+    .replace(/旅/g, 'たび')
+    .replace(/地図/g, 'ちず')
+    .replace(/謎/g, 'なぞ')
+    .replace(/秘密/g, 'ひみつ')
+    .replace(/宇宙/g, 'うちゅう')
+    .replace(/科学/g, 'かがく')
+    .replace(/歴史/g, 'れきし')
+    .replace(/哲学/g, 'てつがく')
+    .replace(/思想/g, 'しそう')
+    .replace(/視点/g, 'してん')
+    .replace(/入口/g, 'いりぐち')
+    .replace(/出口/g, 'でぐち')
+    .replace(/地球/g, 'ちきゅう')
+    .replace(/深海/g, 'しんかい')
+    .replace(/空気/g, 'くうき')
+    .replace(/水/g, 'みず')
+    .replace(/空/g, 'そら')
+    .replace(/星/g, 'ほし')
+    .replace(/仕事/g, 'しごと')
+    .replace(/細かいところ/g, 'こまかいところ')
+    .replace(/好きな人/g, 'すきな ひと')
+    .replace(/好きな/g, 'すきな')
+    .replace(/気になる人/g, 'きになる ひと')
+    .replace(/気になる/g, 'きになる')
+    .replace(/得意/g, 'とくい')
+    .replace(/苦手/g, 'にがて')
+    .replace(/不思議/g, 'ふしぎ')
+    .replace(/冒険/g, 'ぼうけん')
+    .replace(/秘密/g, 'ひみつ')
+    .replace(/感情/g, 'かんじょう')
+    .replace(/視点/g, 'してん')
+    .replace(/逆説/g, 'ぎゃくせつ')
+    .replace(/日常/g, 'にちじょう')
+    .replace(/異世界/g, 'いせかい')
+    .replace(/成長/g, 'せいちょう')
+    .replace(/価値/g, 'かち')
+    .replace(/本格派/g, 'ほんかくは')
+    .replace(/本格/g, 'ほんかく')
+    .replace(/多視点/g, 'たしてん')
+    .replace(/心理戦/g, 'しんりせん')
+    .replace(/読み合い/g, 'よみあい')
+    .replace(/組み合わせ/g, 'くみあわせ')
+    .replace(/生命/g, 'せいめい')
+    .replace(/行動/g, 'こうどう')
+    .replace(/人類/g, 'じんるい')
+    .replace(/文明/g, 'ぶんめい')
+    .replace(/社会/g, 'しゃかい')
+    .replace(/現実/g, 'げんじつ')
+    .replace(/記録/g, 'きろく')
+    .replace(/源泉/g, 'げんせん')
+    .replace(/次元/g, 'じげん')
+    .replace(/確率/g, 'かくりつ')
+    .replace(/脳/g, 'のう')
+    .replace(/錯覚/g, 'さっかく')
+    .replace(/幻想/g, 'げんそう')
+    .replace(/文学/g, 'ぶんがく')
+    .replace(/架空/g, 'かくう')
+    .replace(/想像力/g, 'そうぞうりょく')
+    .replace(/深さ/g, 'ふかさ')
+    .replace(/広さ/g, 'ひろさ')
+    .replace(/大きさ/g, 'おおきさ')
+    .replace(/静かな/g, 'しずかな')
+    .replace(/温かい/g, 'あたたかい')
+    .replace(/痛快/g, 'つうかい')
+    .replace(/革命/g, 'かくめい')
+    .replace(/発明家/g, 'はつめいか')
+    .replace(/科学者/g, 'かがくしゃ')
+    .replace(/探検家/g, 'たんけんか')
+    .replace(/研究者/g, 'けんきゅうしゃ')
+    // 人・もの・こと
+    .replace(/男の子/g, 'おとこのこ')
+    .replace(/女の子/g, 'おんなのこ')
+    .replace(/子ども/g, 'こども')
+    .replace(/大人/g, 'おとな')
+    .replace(/何か/g, 'なにか')
+    .replace(/何が/g, 'なにが')
+    .replace(/何を/g, 'なにを')
+    .replace(/何で/g, 'なんで')
+    .replace(/何と/g, 'なにと')
+    // 動詞・形容詞
+    .replace(/気づく/g, 'きづく')
+    .replace(/気づか/g, 'きづか')
+    .replace(/残る/g, 'のこる')
+    .replace(/残せ/g, 'のこせ')
+    .replace(/掛け合う/g, 'かけあう')
+    .replace(/飛び込む/g, 'とびこむ')
+    .replace(/踏み込む/g, 'ふみこむ')
+    .replace(/積み重ねる/g, 'つみかさねる')
+    .replace(/積み重ね/g, 'つみかさね')
+    .replace(/混ざる/g, 'まざる')
+    .replace(/混ざり/g, 'まざり')
+    .replace(/近づく/g, 'ちかづく')
+    .replace(/続く/g, 'つづく')
+    .replace(/続け/g, 'つづけ')
+    .replace(/向き合う/g, 'むきあう')
+    .replace(/向かう/g, 'むかう')
+    .replace(/生まれる/g, 'うまれる')
+    .replace(/生まれ/g, 'うまれ')
+    .replace(/育てる/g, 'そだてる')
+    .replace(/育て/g, 'そだて')
+    .replace(/広げる/g, 'ひろげる')
+    .replace(/深める/g, 'ふかめる')
+    .replace(/集める/g, 'あつめる')
+    .replace(/集まる/g, 'あつまる')
+    .replace(/並べる/g, 'ならべる')
+    .replace(/並ぶ/g, 'ならぶ')
+    .replace(/開ける/g, 'あける')
+    .replace(/閉じる/g, 'とじる')
+    .replace(/閉じ込め/g, 'とじこめ')
+    .replace(/飛ぶ/g, 'とぶ')
+    .replace(/走る/g, 'はしる')
+    .replace(/止まる/g, 'とまる')
+    .replace(/止まらない/g, 'とまらない')
+    .replace(/超える/g, 'こえる')
+    .replace(/超えて/g, 'こえて')
+    .replace(/使う/g, 'つかう')
+    .replace(/持つ/g, 'もつ')
+    .replace(/持って/g, 'もって')
+    .replace(/置く/g, 'おく')
+    .replace(/置いて/g, 'おいて')
+    .replace(/見せる/g, 'みせる')
+    .replace(/見せて/g, 'みせて')
+    .replace(/見える/g, 'みえる')
+    .replace(/見えない/g, 'みえない')
+    .replace(/見つける/g, 'みつける')
+    .replace(/見つけ/g, 'みつけ')
+    .replace(/考えて/g, 'かんがえて')
+    .replace(/感じる/g, 'かんじる')
+    .replace(/感じて/g, 'かんじて')
+    .replace(/話す/g, 'はなす')
+    .replace(/話し/g, 'はなし')
+    .replace(/暗い/g, 'くらい')
+    .replace(/明るい/g, 'あかるい')
+    .replace(/怖い/g, 'こわい')
+    .replace(/怖く/g, 'こわく')
+    .replace(/新しい/g, 'あたらしい')
+    .replace(/古い/g, 'ふるい')
+    .replace(/早い/g, 'はやい')
+    .replace(/遅い/g, 'おそい')
+    .replace(/多い/g, 'おおい')
+    .replace(/少ない/g, 'すくない')
+    .replace(/重い/g, 'おもい')
+    .replace(/軽い/g, 'かるい')
+    // 名詞
+    .replace(/男の子/g, 'おとこのこ')
+    .replace(/瞬間/g, 'しゅんかん')
+    .replace(/暗闇/g, 'くらやみ')
+    .replace(/田舎/g, 'いなか')
+    .replace(/都市/g, 'とし')
+    .replace(/最後/g, 'さいご')
+    .replace(/最初/g, 'さいしょ')
+    .replace(/最大/g, 'さいだい')
+    .replace(/途中/g, 'とちゅう')
+    .replace(/途端/g, 'とたん')
+    .replace(/受賞/g, 'じゅしょう')
+    .replace(/海外翻訳/g, 'かいがいほんやく')
+    .replace(/翻訳/g, 'ほんやく')
+    .replace(/多数/g, 'たすう')
+    .replace(/複数/g, 'ふくすう')
+    .replace(/全国/g, 'ぜんこく')
+    .replace(/全員/g, 'ぜんいん')
+    .replace(/全体/g, 'ぜんたい')
+    .replace(/相手/g, 'あいて')
+    .replace(/仕組み/g, 'しくみ')
+    .replace(/仕掛け/g, 'しかけ')
+    .replace(/仕方/g, 'しかた')
+    .replace(/方法/g, 'ほうほう')
+    .replace(/方向/g, 'ほうこう')
+    .replace(/目線/g, 'めせん')
+    .replace(/目標/g, 'もくひょう')
+    .replace(/手がかり/g, 'てがかり')
+    .replace(/手順/g, 'てじゅん')
+    .replace(/順番/g, 'じゅんばん')
+    .replace(/番号/g, 'ばんごう')
+    .replace(/数字/g, 'すうじ')
+    .replace(/記号/g, 'きごう')
+    .replace(/言葉遣い/g, 'ことばづかい')
+    .replace(/読み方/g, 'よみかた')
+    .replace(/書き方/g, 'かきかた')
+    .replace(/使い方/g, 'つかいかた')
+    .replace(/見方/g, 'みかた')
+    .replace(/考え方/g, 'かんがえかた')
+    .replace(/感じ方/g, 'かんじかた')
+    .replace(/生き方/g, 'いきかた')
+    .replace(/暮らし方/g, 'くらしかた')
+    .replace(/暮らし/g, 'くらし')
+    .replace(/遊び方/g, 'あそびかた')
+    .replace(/戦い方/g, 'たたかいかた')
+    .replace(/戦い/g, 'たたかい')
+    .replace(/動き方/g, 'うごきかた')
+    .replace(/動き/g, 'うごき')
+    .replace(/動かし方/g, 'うごかしかた')
+    .replace(/流れ/g, 'ながれ')
+    .replace(/仲間たち/g, 'なかまたち')
+    .replace(/友だちと/g, 'ともだちと')
+    .replace(/声を/g, 'こえを')
+    .replace(/声が/g, 'こえが')
+    .replace(/声で/g, 'こえで')
+    .replace(/チームで/g, 'チームで')
+    .replace(/数学者/g, 'すうがくしゃ')
+    .replace(/数学/g, 'すうがく')
+    .replace(/物理/g, 'ぶつり')
+    .replace(/化学/g, 'かがく')
+    .replace(/生物/g, 'せいぶつ')
+    .replace(/植物/g, 'しょくぶつ')
+    .replace(/天体/g, 'てんたい')
+    .replace(/銀河/g, 'ぎんが')
+    .replace(/太陽/g, 'たいよう')
+    .replace(/月/g, 'つき')
+    .replace(/地面/g, 'じめん')
+    .replace(/地下/g, 'ちか')
+    .replace(/地上/g, 'ちじょう')
+    .replace(/島/g, 'しま')
+    .replace(/砂漠/g, 'さばく')
+    .replace(/氷/g, 'こおり')
+    .replace(/湖/g, 'みずうみ')
+    .replace(/池/g, 'いけ')
+    .replace(/岩/g, 'いわ')
+    .replace(/砂/g, 'すな')
+    .replace(/泥/g, 'どろ')
+    .replace(/葉/g, 'は')
+    .replace(/根/g, 'ね')
+    .replace(/実/g, 'み')
+    .replace(/種/g, 'たね')
+    .replace(/卵/g, 'たまご')
+    .replace(/巣/g, 'す')
+    .replace(/骨/g, 'ほね')
+    .replace(/血/g, 'ち')
+    .replace(/体/g, 'からだ')
+    .replace(/頭/g, 'あたま')
+    .replace(/手/g, 'て')
+    .replace(/足/g, 'あし')
+    .replace(/目/g, 'め')
+    .replace(/耳/g, 'みみ')
+    .replace(/鼻/g, 'はな')
+    .replace(/口/g, 'くち')
+    .replace(/心/g, 'こころ')
+    .replace(/力/g, 'ちから')
+    .replace(/技/g, 'わざ')
+    .replace(/夢/g, 'ゆめ')
+    .replace(/希望/g, 'きぼう')
+    .replace(/勇気/g, 'ゆうき')
+    .replace(/恐怖/g, 'きょうふ')
+    .replace(/孤独/g, 'こどく')
+    .replace(/友情/g, 'ゆうじょう')
+    .replace(/愛/g, 'あい')
+    .replace(/悲しみ/g, 'かなしみ')
+    .replace(/怒り/g, 'いかり')
+    .replace(/喜び/g, 'よろこび')
+    .replace(/笑い/g, 'わらい')
+    .replace(/涙/g, 'なみだ')
+    .replace(/思い出/g, 'おもいで')
+    .replace(/記憶/g, 'きおく')
+    .replace(/未来/g, 'みらい')
+    .replace(/過去/g, 'かこ')
+    .replace(/現在/g, 'げんざい')
+    .replace(/時間/g, 'じかん')
+    .replace(/時代/g, 'じだい')
+    .replace(/年/g, 'ねん')
+    .replace(/月日/g, 'つきひ')
+    .replace(/毎日/g, 'まいにち')
+    .replace(/毎週/g, 'まいしゅう')
+    .replace(/毎年/g, 'まいとし')
+    .replace(/今日/g, 'きょう')
+    .replace(/明日/g, 'あした')
+    .replace(/昨日/g, 'きのう')
+    .replace(/最近/g, 'さいきん')
+    .replace(/最高/g, 'さいこう')
+    .replace(/最低/g, 'さいてい')
+    .replace(/最悪/g, 'さいあく')
+    .replace(/一生/g, 'いっしょう')
+    .replace(/一緒/g, 'いっしょ')
+    .replace(/一人/g, 'ひとり')
+    .replace(/二人/g, 'ふたり')
+    .replace(/みんな/g, 'みんな')
+    .replace(/誰か/g, 'だれか')
+    .replace(/誰も/g, 'だれも')
+    .replace(/誰でも/g, 'だれでも')
+    .replace(/何でも/g, 'なんでも')
+    .replace(/どこでも/g, 'どこでも')
+    .replace(/どんな/g, 'どんな')
+    .replace(/いつも/g, 'いつも')
+    .replace(/もっと/g, 'もっと')
+    .replace(/ずっと/g, 'ずっと')
+    .replace(/やっぱり/g, 'やっぱり')
+    .replace(/やはり/g, 'やはり')
+    .replace(/さらに/g, 'さらに')
+    .replace(/少し/g, 'すこし')
+    .replace(/少しだけ/g, 'すこしだけ')
+    .replace(/もう少し/g, 'もうすこし')
+    .replace(/もっとも/g, 'もっとも')
+    .replace(/ほとんど/g, 'ほとんど')
+    .replace(/必ず/g, 'かならず')
+    .replace(/絶対/g, 'ぜったい')
+    .replace(/特に/g, 'とくに')
+    .replace(/特別/g, 'とくべつ')
+    .replace(/普通/g, 'ふつう')
+    .replace(/自然/g, 'しぜん')
+    .replace(/当然/g, 'とうぜん')
+    .replace(/不思議/g, 'ふしぎ')
+    .replace(/不安/g, 'ふあん')
+    .replace(/安心/g, 'あんしん')
+    .replace(/安全/g, 'あんぜん')
+    .replace(/危険/g, 'きけん')
+    .replace(/重要/g, 'じゅうよう')
+    .replace(/大切/g, 'たいせつ')
+    .replace(/大事/g, 'だいじ')
+    .replace(/大好き/g, 'だいすき')
+    .replace(/大嫌い/g, 'だいきらい')
+    .replace(/好きだ/g, 'すきだ')
+    .replace(/嫌いだ/g, 'きらいだ')
+    .replace(/得意だ/g, 'とくいだ')
+    .replace(/苦手だ/g, 'にがてだ')
+    // 追加：画像で確認した残存漢字
+    .replace(/分析/g, 'ぶんせき')
+    .replace(/説明/g, 'せつめい')
+    .replace(/話。/g, 'はなし。')
+    .replace(/話、/g, 'はなし、')
+    .replace(/話が/g, 'はなしが')
+    .replace(/話を/g, 'はなしを')
+    .replace(/話に/g, 'はなしに')
+    .replace(/話で/g, 'はなしで')
+    .replace(/話の/g, 'はなしの')
+    .replace(/小さな/g, 'ちいさな')
+    .replace(/大きな/g, 'おおきな')
+    .replace(/中で/g, 'なかで')
+    .replace(/中に/g, 'なかに')
+    .replace(/中を/g, 'なかを')
+    .replace(/中の/g, 'なかの')
+    .replace(/中から/g, 'なかから')
+    .replace(/始まる/g, 'はじまる')
+    .replace(/始め/g, 'はじめ')
+    .replace(/終わる/g, 'おわる')
+    .replace(/終わり/g, 'おわり')
+    .replace(/出来る/g, 'できる')
+    .replace(/出来/g, 'でき')
+    .replace(/出発/g, 'しゅっぱつ')
+    .replace(/到着/g, 'とうちゃく')
+    .replace(/冒険/g, 'ぼうけん')
+    .replace(/挑戦/g, 'ちょうせん')
+    .replace(/失敗/g, 'しっぱい')
+    .replace(/成功/g, 'せいこう')
+    .replace(/解決/g, 'かいけつ')
+    .replace(/解く/g, 'とく')
+    .replace(/解け/g, 'とけ')
+    .replace(/証明/g, 'しょうめい')
+    .replace(/発見/g, 'はっけん')
+    .replace(/登場/g, 'とうじょう')
+    .replace(/紹介/g, 'しょうかい')
+    .replace(/紹介する/g, 'しょうかいする')
+    .replace(/飲み込ま/g, 'のみこま')
+    .replace(/引き込ま/g, 'ひきこま')
+    .replace(/引き込む/g, 'ひきこむ')
+    .replace(/引き寄せ/g, 'ひきよせ')
+    .replace(/繰り返す/g, 'くりかえす')
+    .replace(/繰り返し/g, 'くりかえし')
+    .replace(/受け取る/g, 'うけとる')
+    .replace(/受け入れ/g, 'うけいれ')
+    .replace(/押し入れ/g, 'おしいれ')
+    .replace(/飛び出す/g, 'とびだす')
+    .replace(/飛び込む/g, 'とびこむ')
+    .replace(/突き進む/g, 'つきすすむ')
+    .replace(/踏み出す/g, 'ふみだす')
+    .replace(/語り合う/g, 'かたりあう')
+    .replace(/語る/g, 'かたる')
+    .replace(/語り/g, 'かたり')
+    .replace(/伝える/g, 'つたえる')
+    .replace(/伝わる/g, 'つたわる')
+    .replace(/伝わって/g, 'つたわって')
+    .replace(/比べる/g, 'くらべる')
+    .replace(/比べて/g, 'くらべて')
+    .replace(/混じる/g, 'まじる')
+    .replace(/混じり/g, 'まじり')
+    .replace(/交わる/g, 'まじわる')
+    .replace(/交差/g, 'こうさ')
+    .replace(/重なる/g, 'かさなる')
+    .replace(/重なり/g, 'かさなり')
+    .replace(/広がる/g, 'ひろがる')
+    .replace(/変えて/g, 'かえて')
+    .replace(/変える/g, 'かえる')
+    .replace(/変え/g, 'かえ')
+    .replace(/変わって/g, 'かわって')
+    .replace(/分かって/g, 'わかって')
+    .replace(/分かれ/g, 'わかれ')
+    .replace(/分かれる/g, 'わかれる')
+    .replace(/分かり/g, 'わかり')
+    .replace(/気づいて/g, 'きづいて')
+    .replace(/気づき/g, 'きづき')
+    .replace(/感じさせ/g, 'かんじさせ')
+    .replace(/怖さ/g, 'こわさ')
+    .replace(/怖が/g, 'こわが')
+    .replace(/難しさ/g, 'むずかしさ')
+    .replace(/難し/g, 'むずかし')
+    .replace(/優しさ/g, 'やさしさ')
+    .replace(/優しい/g, 'やさしい')
+    .replace(/優し/g, 'やさし')
+    .replace(/楽しさ/g, 'たのしさ')
+    .replace(/悲しさ/g, 'かなしさ')
+    .replace(/悲しい/g, 'かなしい')
+    .replace(/寂しい/g, 'さびしい')
+    .replace(/寂しさ/g, 'さびしさ')
+    .replace(/悔しい/g, 'くやしい')
+    .replace(/嬉しい/g, 'うれしい')
+    .replace(/嬉しさ/g, 'うれしさ')
+    .replace(/切ない/g, 'せつない')
+    .replace(/温かさ/g, 'あたたかさ')
+    .replace(/冷たい/g, 'つめたい')
+    .replace(/不安な/g, 'ふあんな')
+    .replace(/静か/g, 'しずか')
+    .replace(/賑やか/g, 'にぎやか')
+    .replace(/自由/g, 'じゆう')
+    .replace(/平和/g, 'へいわ')
+    .replace(/平等/g, 'びょうどう')
+    .replace(/公平/g, 'こうへい')
+    .replace(/正直/g, 'しょうじき')
+    .replace(/素直/g, 'すなお')
+    .replace(/素敵/g, 'すてき')
+    .replace(/素晴らしい/g, 'すばらしい')
+    .replace(/驚く/g, 'おどろく')
+    .replace(/驚き/g, 'おどろき')
+    .replace(/驚いて/g, 'おどろいて')
+    .replace(/面白さ/g, 'おもしろさ')
+    .replace(/不思議さ/g, 'ふしぎさ')
+    .replace(/大切さ/g, 'たいせつさ')
+    .replace(/大切に/g, 'たいせつに')
+    .replace(/大切な/g, 'たいせつな')
+    .replace(/大事な/g, 'だいじな')
+    .replace(/大事に/g, 'だいじに')
+    .replace(/必要/g, 'ひつよう')
+    .replace(/必死/g, 'ひっし')
+    .replace(/一生懸命/g, 'いっしょうけんめい')
+    .replace(/頑張る/g, 'がんばる')
+    .replace(/頑張り/g, 'がんばり')
+    .replace(/諦める/g, 'あきらめる')
+    .replace(/諦めない/g, 'あきらめない')
+    .replace(/挑む/g, 'いどむ')
+    .replace(/向かい合う/g, 'むかいあう')
+    .replace(/受け止める/g, 'うけとめる')
+    .replace(/乗り越える/g, 'のりこえる')
+    .replace(/乗り越え/g, 'のりこえ')
+    .replace(/乗り越えて/g, 'のりこえて');
+}
+
+// ─── 結果表示 ───
+function showResult(types) {
+  const mode = state.mode;
+  const container = document.getElementById('result-content');
+  const t1 = typeInfo[types[0]];
+
+  // タイプバッジ
+  let typeHTML = '';
+  const hiNames = {"builder": "せかいを つくる ひと", "strategy": "さくせんを つくる ひと", "world": "せかいを たびする ひと", "creature": "いきものを みつける ひと", "mechanic": "しくみを みつける ひと", "life": "くらしを あつめる ひと", "surprise": "びっくりを さがす ひと", "explorer": "たんけんする ひと", "wonder": "ふしぎを みつける ひと"};
+  const dispName1 = mode === 'hiGaeri' ? (hiNames[types[0]] || t1.name) : t1.name;
+  if (types.length === 1) {
+    typeHTML = `<div class="type-badge"><div class="type-badge-inner">${t1.emoji} ${dispName1}</div></div>`;
+  } else {
+    const t2 = typeInfo[types[1]];
+    const dispName2 = mode === 'hiGaeri' ? (hiNames[types[1]] || t2.name) : t2.name;
+    typeHTML = `
+      <div class="type-badge"><div class="type-badge-inner">${t1.emoji} ${dispName1}</div></div>
+      <div style="text-align:center;color:var(--gold);font-size:1.3rem;margin:6px 0;">＋</div>
+      <div class="type-badge"><div class="type-badge-inner">${t2.emoji} ${dispName2}</div></div>`;
+  }
+
+  // タイプ説明
+  const descLines = t1.desc[mode];
+  let descHTML = '<div class="type-desc-box">';
+  descLines.forEach((line, i) => {
+    const cls = i === descLines.length - 1 ? 'type-desc-line last' : 'type-desc-line';
+    descHTML += `<div class="${cls}">${line}</div>`;
+  });
+  descHTML += `<div class="type-connection">${t1.connection[mode]}</div></div>`;
+
+  // つながっていそうな場所
+  const places = t1.places[mode];
+  const placeTitle = mode === 'hiGaeri' ? '— つながっていそうな ばしょ —' : '— つながっていそうな場所 —';
+  let placesHTML = `<div class="place-box"><div class="place-box-title">${placeTitle}</div><ul class="place-list">`;
+  places.forEach(p => { placesHTML += `<li>${p}</li>`; });
+  placesHTML += '</ul></div>';
+
+  // きみのアイテム
+  const items = t1.items[mode];
+  let itemsHTML = '<div class="item-box">';
+  items.forEach(item => { itemsHTML += `<span class="item-badge">${item}</span>`; });
+  itemsHTML += '</div>';
+
+  // おまけ：この地図の本
+  const books = bookData[types[0]][mode];
+  const booksTitle = mode === 'hiGaeri' ? 'おまけ：この ちずの ほん' : 'おまけ：この地図の本';
+  let booksHTML = `<div class="books-heading">${booksTitle}</div>`;
+  books.forEach((book, i) => {
+    const isbnMap = {"ウェズレーの国": "9784751519752", "しごとば": "9784893094612", "ちいさいおうち": "9784001151060", "二十一の気球": "9784061471993", "ハッカーと画家": "9784274065972", "生物と無生物のあいだ": "9784061498914", "インビジブル・シティーズ（見えない都市）": "9784309709581", "なぞなぞのすきな女の子": "9784051046125", "まんじゅうこわい（落語絵本）": "9784906379569", "チョコレート戦争": "9784652001264", "ハリーポッターと賢者の石": "9784915512377", "セオの事件簿": "9784265860029", "三国志（マンガ版）": "9784267901010", "アルスラーン戦記": "9784334764036", "せかいのひとびと": "9784566002470", "ぼくはアフリカにすむキリンといいます": "9784035010401", "ミリー・モリー・マンデー": "9784834007022", "パーシー・ジャクソンとオリンポスの神々": "9784593533862", "ライラの冒険 第1巻": "9784105389048", "黄金の羅針盤": "9784105389048", "カラフル": "9784062173629", "銃・病原菌・鉄": "9784794210050", "サピエンス全史（上）": "9784309226712", "ぬまがさワタリのゆかいないきもの超図鑑": "9784791628872", "どうぶつえんのどうぶつあんない": "9784834002409", "ソロモンの指環": "9784152030849", "ウナギが故郷に帰るとき": "9784105072414", "ダーウィンの「種の起源」": "9784001126785", "続・しごとば": "9784893094896", "くうきはどこに": "9784834023619", "はたらきもののじょせつしゃ けいてぃー": "9784834005097", "ゼロからトースターを作ってみた結果": "9784864101943", "ロボット・イン・ザ・ガーデン": "9784094062373", "ご冗談でしょう、ファインマンさん": "9784000053631", "世界を変えた6つの革命の物語": "9784023315303", "ブラックホールと時空の歪み": "9784826900775", "くまのこウーフ": "9784591069479", "くもとり山のイノシシびょういん": "9784834085891", "おしいれのぼうけん": "9784494006069", "ぼくのニセモノをつくるには": "9784893095916", "ぼくのサイ": "9784895728515", "穴（ホール）": "9784062096454", "宇宙への秘密の鍵": "9784265820115", "われわれはなぜ死ぬのか": "9784794207616", "博士の愛した数式": "9784104013036", "ブラック・スワン（上）": "9784478001257", "あなたの脳のはなし": "9784152097064", "エレガントな宇宙": "9784794211095", "エルマーのぼうけん": "9784834000139", "チョコレートアンダーグラウンド": "9784763004208", "アンダーグラウンド": "9784062085755", "極夜行": "9784163907987", "深夜特急 第1便": "9784103275053", "ねこはるすばん": "9784593100965", "やっぱりおおかみ": "9784834005202", "かいじゅうたちのいるところ": "9784572002150", "カラスの教科書": "9784844136347"};
+    const isbn = isbnMap[book.title];
+    const calilUrl = isbn
+      ? `https://calil.jp/book/${isbn}`
+      : `https://calil.jp/search?q=${encodeURIComponent(book.title)}`;
+    booksHTML += `
+      <div class="book-card">
+        <span class="book-num">${i + 1}</span>
+        <div class="book-title">『${book.title}』</div>
+        <div class="book-author">${book.author}</div>
+        <div class="book-desc">${mode==='hiGaeri'?toHiragana(book.desc):book.desc}</div>
+        <div class="book-hook">${mode==='hiGaeri'?toHiragana(book.hook):book.hook}</div>
+        <div class="book-footer">
+          <span class="book-who">→ ${mode==='hiGaeri'?toHiragana(book.who):book.who}</span>
+          <a class="book-calil" href="${calilUrl}" target="_blank" rel="noopener">${mode === 'hiGaeri' ? '🏛 としょかんで さがす' : '🏛 図書館で探す'}</a>
+        </div>
+      </div>`;
+  });
+
+  const finalLines = {
+    hiGaeri: 'ぜんぶ よまなくて OK。<br>ひょうしだけでも、ちずを みるのと おなじ。<br>きになる ところだけ、のぞけば いい。',
+    ippaku: '全部読まなくてOK。<br>表紙だけでも、地図を見るのと同じ。<br>気になるところだけ、のぞけばいい。',
+    vacance: '全部読まなくてOK。<br>表紙を見るだけでも、地図を手にするのと同じ。<br>気になるところだけ、のぞけばいい。',
+    daiko: '全部読む必要はない。<br>表紙を見るだけでも、地図を手にするのと同じ。<br>気になる箇所だけ、のぞいてみればいい。'
+  };
+
+  container.innerHTML = `
+    <div class="result-heading" id="result-heading">このへんの地図、つながってるかも</div>
+    <div class="divider">✦ ✦ ✦</div>
+    ${typeHTML}
+    ${descHTML}
+    ${placesHTML}
+    ${itemsHTML}
+    ${booksHTML}
+    <div class="final-msg">
+      ${finalLines[mode]}
+      <div class="parent-note">
+        'おうちの人へ：<br>「読ませる」より、<br>「その世界、好きなんだね」<br>くらいで大丈夫です。'
+      </div>
+    </div>
+    <button class="btn-restart" id="restart-btn" onclick="restartApp()">🗺 別の地図を見る</button>`;
+
+  goTo('screen-result');
+  const rh = document.getElementById('result-heading');
+  if (rh) rh.textContent = mode === 'hiGaeri' ? 'このへんの ちず、つながってるかも' : 'このへんの地図、つながってるかも';
+  const restartBtn = document.getElementById('restart-btn');
+  if (restartBtn) restartBtn.textContent = mode === 'hiGaeri' ? '🗺 べつの ちずを みる' : '🗺 別の地図を見る';
+}
+
+function restartApp() {
+  state = { mode: 'hiGaeri', category: '', gameStyle: '', sub1: '', sub2: '', freeText: '', types: [] };
+  goTo('screen-start');
+}
+  // 初期描画
+  document.addEventListener('DOMContentLoaded', function() {
+    renderCategoryGrid();
+  });
+</script>
+</body>
+</html>
